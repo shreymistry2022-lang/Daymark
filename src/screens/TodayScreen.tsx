@@ -151,12 +151,11 @@ const MinimalHabitCard = React.memo(({
             onSave={onRecordLog}
           />
         ) : (
-          <Animated.View style={{ transform: [{ scale: checkScale }], opacity: isScheduledToday ? 1 : 0.4 }}>
+          <Animated.View style={{ transform: [{ scale: checkScale }], opacity: isScheduledToday || isCompleted ? 1 : 0.72 }}>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={`${isCompleted ? 'Undo' : 'Complete'} ${habit.name} for ${selectedDate}`}
-              disabled={!isScheduledToday}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               style={[
                 styles.checkSquircle,
                 {
@@ -581,7 +580,6 @@ export const TodayScreen = () => {
                     return (
                       <TouchableOpacity
                         key={day.dateStr}
-                        disabled={!trackable}
                         activeOpacity={0.7}
                         accessibilityRole="button"
                         accessibilityLabel={`Toggle ${habit.name} on ${day.dateStr}`}
@@ -590,7 +588,7 @@ export const TodayScreen = () => {
                           styles.matrixTile,
                           {
                             backgroundColor: done ? habit.color : `${habit.color}1C`,
-                            opacity: trackable ? 1 : 0.35,
+                            opacity: trackable || done ? 1 : 0.55,
                           },
                         ]}
                       />

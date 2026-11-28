@@ -206,8 +206,8 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
   const handleTapDay = (cell: CalendarCell) => {
     if (!cell.inCurrentMonth || cell.dateStr > todayDateStr) return;
     setSelectedDate(cell.dateStr);
-    if (!habit.archivedAt && habit.habitKind !== 'quit' && habit.trackingMethod === 'yes_no') {
-      if (canLogHabitOnDate(habit, cell.dateStr, todayRef)) {
+    if (!habit.archivedAt && habit.habitKind !== 'quit' && (habit.trackingMethod ?? 'yes_no') === 'yes_no') {
+      if (!isPausedOnDate(habit, cell.dateStr)) {
         onToggleDate(habit.id, cell.dateStr);
       }
     }
@@ -499,7 +499,7 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
           </View>
 
           {/* Complete Today CTA (for yes/no habits) */}
-          {!needsValueControl && canLogHabitOnDate(habit, todayDateStr, todayRef) && !habit.archivedAt && (
+          {!needsValueControl && !isPausedOnDate(habit, todayDateStr) && !habit.archivedAt && (
             <TouchableOpacity
               style={[
                 styles.primaryCta,

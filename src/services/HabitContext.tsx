@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { canCreateHabit } from './subscriptionEntitlements';
 import { useSubscription } from './SubscriptionProvider';
-import { addLocalDays, calculateCompletionStats, calculateStreakStats, canLogHabitOnDate, getHabitDayStatus, isScheduledOnDate, normalizeSchedule, parseLocalDate } from '../domain/habitEngine';
+import { addLocalDays, calculateCompletionStats, calculateStreakStats, canLogHabitOnDate, getHabitDayStatus, isPausedOnDate, isScheduledOnDate, normalizeSchedule, parseLocalDate } from '../domain/habitEngine';
 import { HabitConfigurationSnapshot, HabitKind, HabitLog, HabitPause, HabitReminder, HabitSchedule, TrackingMethod } from '../domain/habitTypes';
 import { replaceLocalHabitReminders, cleanupDuplicateNotificationsAsync, schedulePendingHabitsReminderAsync } from './localReminders';
 import { usePreferences } from './PreferencesContext';
@@ -252,7 +252,14 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
 
   const toggleHabit = (id: string, dateStr: string = todayStr) => {
     const target = habitsRef.current.find(habit => habit.id === id);
-    if (!target || target.archivedAt || target.habitKind === 'quit' || !canLogHabitOnDate(target, dateStr, todayReferenceDate)) return;
+    if (
+      !target ||
+      target.archivedAt ||
+      target.habitKind === 'quit' ||
+      !parseLocalDate(dateStr) ||
+      dateStr > todayStr ||
+      isPausedOnDate(target, dateStr)
+    ) return;
     const completed = target.completedDates.includes(dateStr);
     const logs = (target.logs ?? []).filter(log => log.date !== dateStr);
     const targetVal = target.targetValue && target.targetValue > 0 ? target.targetValue : 1;
