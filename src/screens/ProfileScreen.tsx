@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -156,8 +157,12 @@ export const ProfileScreen = () => {
         {/* Hero Pro Card (Reference Image 8) */}
         <View style={[styles.proHeroCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.proHeroTop}>
-            <View style={[styles.proIconBadge, { backgroundColor: `${colors.accent}22` }]}>
-              <Ionicons name="sparkles" size={24} color={colors.accent} />
+            <View style={[styles.proIconBadge, { backgroundColor: `${colors.accent}22`, overflow: 'hidden' }]}>
+              <Image
+                source={require('../../assets/icon.png')}
+                style={{ width: 48, height: 48, borderRadius: radii.md }}
+                resizeMode="cover"
+              />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.proHeroTitle, { color: colors.primaryText }]}>
