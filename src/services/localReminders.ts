@@ -389,7 +389,7 @@ export const setupNotificationChannelsAsync = async (): Promise<void> => {
       {
         identifier: COMPLETE_HABIT_ACTION,
         buttonTitle: 'Complete',
-        options: { opensAppToForeground: false },
+        options: { opensAppToForeground: true },
       },
     ]);
   } catch (err) {

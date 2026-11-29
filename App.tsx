@@ -1,5 +1,5 @@
 // App.tsx
-import React, { Component, ErrorInfo, ReactNode, useEffect, useState } from 'react';
+import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Text, TouchableOpacity, View } from 'react-native';
 import * as Updates from 'expo-updates';
 import * as Notifications from 'expo-notifications';
@@ -107,18 +107,23 @@ function RootNavigator() {
     });
   }, []);
 
+  const handledNotificationIdsRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     if (isLoadingData) return;
     const handleResponse = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
       if (response.actionIdentifier !== COMPLETE_HABIT_ACTION) return;
+      const notifId = response.notification.request.identifier;
+      if (handledNotificationIdsRef.current.has(notifId)) return;
       const ownerId = response.notification.request.content.data?.ownerId;
       if (typeof ownerId !== 'string') return;
+      handledNotificationIdsRef.current.add(notifId);
       const target = habits.find(h => h.id === ownerId);
       if (target && !target.completedDates.includes(todayDateStr)) {
         toggleHabit(ownerId, todayDateStr);
       }
-      void Notifications.dismissNotificationAsync(response.notification.request.identifier).catch(() => {});
+      void Notifications.dismissNotificationAsync(notifId).catch(() => {});
     };
 
     void Notifications.getLastNotificationResponseAsync().then(handleResponse).catch(() => {});
