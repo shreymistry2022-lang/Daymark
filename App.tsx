@@ -201,7 +201,7 @@ function RootNavigator() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
-      {isIdentityReady && (
+      {isIdentityReady && !isLoadingData && (
         <NavigationContainer theme={navTheme}>
           {!hasCompletedOnboarding ? (
             <OnboardingScreen onComplete={completeOnboarding} />
