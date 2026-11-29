@@ -5,6 +5,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility, IosAuthorizationStatus } from 'expo-notifications';
 import { HabitReminder } from '../domain/habitTypes';
 import { toLocalDateString } from '../domain/habitEngine';
+import { registerBackgroundNotificationTaskAsync } from './backgroundNotificationTask';
 
 export interface LocalReminderOwner {
   id: string;
@@ -385,11 +386,12 @@ const ensureWebWatcherStarted = () => {
 export const setupNotificationChannelsAsync = async (): Promise<void> => {
   if (Platform.OS === 'web') return;
   try {
+    const bgRegistered = await registerBackgroundNotificationTaskAsync();
     await Notifications.setNotificationCategoryAsync(HABIT_REMINDER_CATEGORY, [
       {
         identifier: COMPLETE_HABIT_ACTION,
         buttonTitle: 'Complete',
-        options: { opensAppToForeground: true },
+        options: { opensAppToForeground: !bgRegistered },
       },
     ]);
   } catch (err) {

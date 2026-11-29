@@ -1,4 +1,5 @@
 // App.tsx
+import './src/services/backgroundNotificationTask';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Text, TouchableOpacity, View } from 'react-native';
 import * as Updates from 'expo-updates';

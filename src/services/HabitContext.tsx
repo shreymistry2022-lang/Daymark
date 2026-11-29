@@ -1,5 +1,6 @@
 // src/services/HabitContext.tsx
 import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode, useRef, useCallback } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { canCreateHabit } from './subscriptionEntitlements';
@@ -100,6 +101,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
   const [isCelebrationVisible, setIsCelebrationVisible] = useState<boolean>(false);
   const habitsRef = useRef(habits);
   const deviceOwnerIdRef = useRef(deviceOwnerId);
+  const toggleSideEffectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     habitsRef.current = habits;
@@ -165,6 +167,25 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     return () => { isMounted = false; };
   }, [isReady]);
 
+  // Reload habits from AsyncStorage on foreground so background notification completions appear immediately
+  useEffect(() => {
+    if (!isReady) return;
+    const sub = AppState.addEventListener('change', state => {
+      if (state !== 'active' || toggleSideEffectTimerRef.current) return;
+      void AsyncStorage.getItem(STORAGE_KEYS.HABITS)
+        .then(raw => {
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            habitsRef.current = parsed;
+            setHabits(parsed);
+          }
+        })
+        .catch(() => {});
+    });
+    return () => sub.remove();
+  }, [isReady]);
+
   const saveHabits = async (updated: Habit[]) => {
     setHabits(updated);
     habitsRef.current = updated;
@@ -227,8 +248,6 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preferences.notifications.daily, preferences.soundEnabled, isLoadingData]);
-
-  const toggleSideEffectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const scheduleDeferredToggleEffects = useCallback((shouldReschedulePendingReminder: boolean) => {
     if (toggleSideEffectTimerRef.current) {
