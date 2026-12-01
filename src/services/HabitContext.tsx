@@ -561,13 +561,21 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
           Boolean(item && typeof item === 'object' && 'id' in item && 'name' in item && Array.isArray((item as Habit).completedDates))
       );
       if (valid.length === 0) return { error: 'No valid habits found in this backup.' };
-      const byId = new Map(habitsRef.current.map(h => [h.id, h]));
-      for (const item of valid) byId.set(item.id, item);
-      const merged = Array.from(byId.values());
-      void saveHabits(merged);
+      // Replace existing device habits cleanly so starter/old habits are never mixed with restored backup
+      const dedupedById = new Map<string, Habit>();
+      for (const item of valid) dedupedById.set(item.id, item);
+      const restored = Array.from(dedupedById.values());
+      void saveHabits(restored);
+      void cleanupDuplicateNotificationsAsync(restored);
+      void schedulePendingHabitsReminderAsync(restored, {
+        notificationsEnabled: preferences.notifications.daily,
+        soundEnabled: preferences.soundEnabled,
+        todayDateStr: todayStr,
+        timezone: preferences.timezone,
+      });
       setHasCompletedOnboarding(true);
       AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING, 'true').catch(() => {});
-      return { count: valid.length };
+      return { count: restored.length };
     } catch {
       return { error: 'Could not parse JSON. Make sure you pasted the full backup file.' };
     }
