@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -116,7 +117,7 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
 
   const changeStep = useCallback((newStep: number) => {
     if (preferences.hapticsEnabled) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     }
     // Animate transition
     fadeAnim.setValue(0);
@@ -142,7 +143,7 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
 
   const toggleGoal = (id: string) => {
     if (preferences.hapticsEnabled) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     }
     setSelectedGoals(prev => {
       const next = prev.includes(id) ? prev.filter(g => g !== id) : [...prev, id];
@@ -161,14 +162,14 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
 
   const toggleObstacle = (id: string) => {
     if (preferences.hapticsEnabled) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     }
     setSelectedObstacle(id);
   };
 
   const toggleSuggestedHabit = (idx: number) => {
     if (preferences.hapticsEnabled) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     }
     setSelectedHabits(prev => {
       if (prev.includes(idx)) {
@@ -216,7 +217,7 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
 
   const handleFinish = async () => {
     if (preferences.hapticsEnabled) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => { });
     }
     await commitStarterData();
     onComplete();
@@ -300,10 +301,14 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
                   <Animated.View
                     style={[
                       styles.emblemBox,
-                      { transform: [{ scale: pulseAnim }] },
+                      { overflow: 'hidden', transform: [{ scale: pulseAnim }] },
                     ]}
                   >
-                    <Ionicons name="sunny" size={38} color={colors.accent} />
+                    <Image
+                      source={require('../../../assets/icon.png')}
+                      style={{ width: '100%', height: '100%' }}
+                      resizeMode="cover"
+                    />
                   </Animated.View>
                   <Text style={styles.brandTitle}>DAYMARK</Text>
                   <Text style={styles.tagline}>BUILD HABITS THAT ACTUALLY STICK</Text>
