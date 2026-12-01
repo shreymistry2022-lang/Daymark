@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, ReactNo
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { canCreateHabit } from './subscriptionEntitlements';
+import { canCreateHabit, FREE_ACTIVE_HABIT_LIMIT } from './subscriptionEntitlements';
 import { useSubscription } from './SubscriptionProvider';
 import { addLocalDays, calculateCompletionStats, calculateStreakStats, canLogHabitOnDate, getHabitDayStatus, isPausedOnDate, isScheduledOnDate, normalizeSchedule, parseLocalDate } from '../domain/habitEngine';
 import { HabitConfigurationSnapshot, HabitKind, HabitLog, HabitPause, HabitReminder, HabitSchedule, TrackingMethod } from '../domain/habitTypes';
@@ -312,7 +312,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
   const addHabit = (newHabit: Omit<Habit, 'id' | 'streak' | 'completedDates'>) => {
     const activeHabitsList = habitsRef.current;
     const activeCount = activeHabitsList.filter(habit => !habit.archivedAt).length;
-    if (!canCreateHabit(activeCount, isPro)) return { error: 'Free plans can have up to 5 active habits. Archive one or upgrade to Pro.' };
+    if (!canCreateHabit(activeCount, isPro)) return { error: `Free plans can have up to ${FREE_ACTIVE_HABIT_LIMIT} active habits. Archive one or upgrade to Pro.` };
     const createdAt = todayStr;
     const habitId = `${deviceOwnerIdRef.current}_h_${Date.now()}`;
     const created: Habit = {
@@ -349,7 +349,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
   const addMultipleHabits = (newHabits: Omit<Habit, 'id' | 'streak' | 'completedDates'>[]) => {
     const activeHabitsList = habitsRef.current;
     const activeCount = activeHabitsList.filter(habit => !habit.archivedAt).length;
-    const allowedCount = isPro ? newHabits.length : Math.max(0, 5 - activeCount);
+    const allowedCount = isPro ? newHabits.length : Math.max(0, FREE_ACTIVE_HABIT_LIMIT - activeCount);
     const habitsToCreate = newHabits.slice(0, allowedCount);
     if (!habitsToCreate.length) return;
     const prefix = `${deviceOwnerIdRef.current}_onboard_${Date.now()}`;

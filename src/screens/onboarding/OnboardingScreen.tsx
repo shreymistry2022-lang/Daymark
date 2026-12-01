@@ -15,6 +15,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useHabits, Habit } from '../../services/HabitContext';
 import { usePreferences } from '../../services/PreferencesContext';
+import { useSubscription } from '../../services/SubscriptionProvider';
+import { FREE_ACTIVE_HABIT_LIMIT, SUBSCRIPTIONS_ENABLED } from '../../services/subscriptionEntitlements';
+import { AppAlert } from '../../components/AppDialog';
 import { ensureLocalReminderPermission, parseTimeString } from '../../services/localReminders';
 import * as Haptics from 'expo-haptics';
 
@@ -80,6 +83,7 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
   const insets = useSafeAreaInsets();
   const { addMultipleHabits } = useHabits();
   const { updatePreferences, preferences } = usePreferences();
+  const { isPro } = useSubscription();
 
   const [currentStep, setCurrentStep] = useState<number>(1);
   const totalSteps = 5;
@@ -166,9 +170,19 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
     if (preferences.hapticsEnabled) {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
-    setSelectedHabits(prev =>
-      prev.includes(idx) ? prev.filter(i => i !== idx) : [...prev, idx]
-    );
+    setSelectedHabits(prev => {
+      if (prev.includes(idx)) {
+        return prev.filter(i => i !== idx);
+      }
+      if (SUBSCRIPTIONS_ENABLED && !isPro && prev.length >= FREE_ACTIVE_HABIT_LIMIT) {
+        AppAlert.alert(
+          'Starter Limit Reached',
+          `Free plans include up to ${FREE_ACTIVE_HABIT_LIMIT} active habits. Deselect one to choose another, or unlock unlimited habits anytime in Pro.`
+        );
+        return prev;
+      }
+      return [...prev, idx];
+    });
   };
 
   const commitStarterData = async () => {
@@ -518,7 +532,7 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
                   onPress={() => changeStep(5)}
                 >
                   <Text style={styles.primaryBtnText}>
-                    Confirm {selectedHabits.length} Habits & Continue
+                    Confirm {selectedHabits.length}{SUBSCRIPTIONS_ENABLED && !isPro ? `/${FREE_ACTIVE_HABIT_LIMIT}` : ''} Habits & Continue
                   </Text>
                   <Ionicons name="arrow-forward" size={18} color="#000" />
                 </TouchableOpacity>

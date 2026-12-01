@@ -1,5 +1,5 @@
 export const PRO_ENTITLEMENT_ID = 'daymark_pro';
-export const FREE_ACTIVE_HABIT_LIMIT = 5;
+export const FREE_ACTIVE_HABIT_LIMIT = 4;
 
 export type SubscriptionFeature =
   | 'habit_limit_5'

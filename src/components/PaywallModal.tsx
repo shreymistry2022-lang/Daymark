@@ -44,7 +44,7 @@ const PRO_UNLOCK_FEATURES: {
     icon: 'infinite-outline',
     color: '#10B981',
     title: 'Unlimited number of habits',
-    desc: 'Create as many active habits as you like beyond the 5-habit limit.',
+    desc: 'Create as many active habits as you like beyond the 4-habit limit.',
   },
   {
     icon: 'grid-outline',
