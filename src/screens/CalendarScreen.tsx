@@ -793,7 +793,7 @@ export const CalendarScreen = () => {
                     isDark={isDark}
                     mutedTextColor={colors.mutedText}
                     weeks={16}
-                    dotSize={10}
+                    dotSize={11}
                     dotGap={3}
                     showMonthLabels
                     showWeekdayLabels

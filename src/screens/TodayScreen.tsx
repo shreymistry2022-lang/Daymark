@@ -182,8 +182,8 @@ const MinimalHabitCard = React.memo(({
           todayDateStr={todayDateStr}
           isDark={isDark}
           mutedTextColor={colors.mutedText}
-          weeks={20}
-          dotSize={9}
+          weeks={21}
+          dotSize={11}
           dotGap={3}
         />
       </View>
@@ -642,7 +642,7 @@ export const TodayScreen = () => {
                     isDark={isDark}
                     mutedTextColor={colors.mutedText}
                     mode="month"
-                    dotSize={gridColumns === 3 ? 8 : 11}
+                    dotSize={gridColumns === 3 ? 10 : 12}
                     dotGap={3}
                   />
                 </TouchableOpacity>
