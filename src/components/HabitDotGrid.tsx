@@ -35,7 +35,7 @@ export const HabitDotGrid = React.memo(({
 }: HabitDotGridProps) => {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const todayRef = useMemo(() => parseLocalDate(todayDateStr) ?? new Date(), [todayDateStr]);
-  const emptyDotColor = isDark ? `${habit.color}1C` : `${habit.color}22`;
+  const emptyDotColor = isDark ? `${habit.color}24` : `${habit.color}26`;
 
   const monthData = useMemo(() => {
     if (mode !== 'month') return null;
@@ -163,26 +163,31 @@ export const HabitDotGrid = React.memo(({
           ...(scrollable ? { gap: dotGap } : { justifyContent: 'space-between', gap: dotGap }),
         }}
       >
-        {weekColumns.map((col, wIdx) => (
-          <View key={wIdx} style={{ gap: dotGap }}>
-            {col.dates.map(dateStr => {
-              const isFuture = dateStr > todayDateStr;
-              const done = !isFuture && getHabitDayStatus(habit, dateStr, todayRef) === 'completed';
-              return (
-                <View
-                  key={dateStr}
-                  style={{
-                    width: dotSize,
-                    height: dotSize,
-                    borderRadius: Math.max(2, Math.round(dotSize * 0.32)),
-                    backgroundColor: done ? habit.color : emptyDotColor,
-                    opacity: isFuture ? 0.35 : 1,
-                  }}
-                />
-              );
-            })}
-          </View>
-        ))}
+        {weekColumns.map((col, wIdx) => {
+          const edgeFade = !scrollable
+            ? (wIdx === 0 ? 0.28 : wIdx === 1 ? 0.48 : wIdx === 2 ? 0.7 : wIdx === 3 ? 0.88 : 1)
+            : 1;
+          return (
+            <View key={wIdx} style={{ gap: dotGap, opacity: edgeFade }}>
+              {col.dates.map(dateStr => {
+                const isFuture = dateStr > todayDateStr;
+                const done = !isFuture && getHabitDayStatus(habit, dateStr, todayRef) === 'completed';
+                return (
+                  <View
+                    key={dateStr}
+                    style={{
+                      width: dotSize,
+                      height: dotSize,
+                      borderRadius: Math.max(2, Math.round(dotSize * 0.32)),
+                      backgroundColor: done ? habit.color : emptyDotColor,
+                      opacity: isFuture ? 0.45 : 1,
+                    }}
+                  />
+                );
+              })}
+            </View>
+          );
+        })}
       </View>
     </View>
   );
