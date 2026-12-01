@@ -1,5 +1,6 @@
 // src/services/updateService.ts
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import { AppAlert } from '../components/AppDialog';
 import * as Updates from 'expo-updates';
 import Constants from 'expo-constants';
 
@@ -46,7 +47,7 @@ export const getUpdateInfo = (): UpdateInfo => {
 export const checkForAppUpdates = async (interactive = true): Promise<boolean> => {
   if (__DEV__ || Platform.OS === 'web') {
     if (interactive) {
-      Alert.alert(
+      AppAlert.alert(
         'Development Mode',
         'Over-the-air updates are active in installed APK builds. While developing, code changes reload live in 0.5s via Metro bundler.'
       );
@@ -57,7 +58,7 @@ export const checkForAppUpdates = async (interactive = true): Promise<boolean> =
   try {
     if (!Updates.isEnabled) {
       if (interactive) {
-        Alert.alert(
+        AppAlert.alert(
           'Updates Disabled',
           'Automatic over-the-air updates are not enabled on this build.'
         );
@@ -69,7 +70,7 @@ export const checkForAppUpdates = async (interactive = true): Promise<boolean> =
     if (check.isAvailable) {
       const fetchResult = await Updates.fetchUpdateAsync();
       if (fetchResult.isNew) {
-        Alert.alert(
+        AppAlert.alert(
           'Update Ready 🚀',
           'A new update of Daymark has been downloaded! Tap Reload to apply it now.',
           [
@@ -91,7 +92,7 @@ export const checkForAppUpdates = async (interactive = true): Promise<boolean> =
       }
     } else {
       if (interactive) {
-        Alert.alert(
+        AppAlert.alert(
           'Up to Date ✨',
           `You are already running the latest version of Daymark.\n(Update ID: ${Updates.updateId ? Updates.updateId.slice(0, 8) : 'Embedded'})`
         );
@@ -101,7 +102,7 @@ export const checkForAppUpdates = async (interactive = true): Promise<boolean> =
   } catch (error: any) {
     console.warn('Update check failed:', error);
     if (interactive) {
-      Alert.alert(
+      AppAlert.alert(
         'Update Check',
         `Could not fetch update: ${error?.message || 'Please check your internet connection and try again.'}`
       );

@@ -8,10 +8,10 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Alert,
   Platform,
   useWindowDimensions,
 } from 'react-native';
+import { AppAlert } from './AppDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { spacing, radii } from '../theme/tokens';
 import { HABIT_CATEGORIES, CategoryDefinition } from '../constants/categories';
@@ -126,7 +126,7 @@ export const CreateHabitModal = ({
       }
       return;
     }
-    Alert.alert(
+    AppAlert.alert(
       'Delete Habit',
       `Are you sure you want to delete "${initialHabit.name}"? This cannot be undone.`,
       [
@@ -173,7 +173,7 @@ export const CreateHabitModal = ({
     if (finalReminders.some(reminder => reminder.enabled)) {
       const permGranted = await ensureLocalReminderPermission();
       if (!permGranted && Platform.OS !== 'web') {
-        Alert.alert(
+        AppAlert.alert(
           'Notifications are off',
           'Habit reminder saved. To receive reminders on your phone, enable notifications for Daymark in device settings.'
         );

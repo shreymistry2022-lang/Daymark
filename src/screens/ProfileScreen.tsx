@@ -7,10 +7,10 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Platform,
   Modal,
 } from 'react-native';
+import { AppAlert } from '../components/AppDialog';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
@@ -127,12 +127,12 @@ export const ProfileScreen = () => {
         const file = new File(Paths.cache, fileName);
         file.create({ overwrite: true });
         await file.write(content);
-        if (!(await Sharing.isAvailableAsync())) { Alert.alert('Sharing unavailable', `The export file was created at ${file.uri}.`); return; }
+        if (!(await Sharing.isAvailableAsync())) { AppAlert.alert('Sharing unavailable', `The export file was created at ${file.uri}.`); return; }
         await Sharing.shareAsync(file.uri, { mimeType: format === 'json' ? 'application/json' : 'text/csv', dialogTitle: `Export Daymark ${format.toUpperCase()}` });
       }
     } catch (error) {
       console.warn('Could not create data export:', error);
-      Alert.alert('Export failed', 'Daymark could not create or share the export. Check available storage and try again.');
+      AppAlert.alert('Export failed', 'Daymark could not create or share the export. Check available storage and try again.');
     }
   };
 
@@ -141,7 +141,7 @@ export const ProfileScreen = () => {
       if (Platform.OS === 'web') window.open(url, '_blank');
       else await WebBrowser.openBrowserAsync(url);
     } catch {
-      Alert.alert('Unable to open link', `Could not open ${url}. Please try again later.`);
+      AppAlert.alert('Unable to open link', `Could not open ${url}. Please try again later.`);
     }
   };
 
@@ -178,7 +178,7 @@ export const ProfileScreen = () => {
             style={[styles.proPillBtn, { backgroundColor: colors.accent }]}
             onPress={() => {
               if (SUBSCRIPTIONS_ENABLED) setPaywallVisible(true);
-              else Alert.alert('Daymark Full Edition', 'All features are unlocked on this build.');
+              else AppAlert.alert('Daymark Full Edition', 'All features are unlocked on this build.');
             }}
           >
             <Text style={styles.proPillBtnText}>

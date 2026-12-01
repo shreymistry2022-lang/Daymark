@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { AppAlert } from '../components/AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useHabits } from '../services/HabitContext';
@@ -79,7 +80,7 @@ export const RoutinesScreen = ({ onClose, initialRoutineId, onInitialRoutineHand
     if (finalReminders.some(reminder => reminder.enabled)) {
       const permOk = await ensureLocalReminderPermission();
       if (!permOk && Platform.OS !== 'web') {
-        Alert.alert('Notifications are off', 'Routine reminder saved. To receive reminders on your phone, enable notifications for Daymark in device settings.');
+        AppAlert.alert('Notifications are off', 'Routine reminder saved. To receive reminders on your phone, enable notifications for Daymark in device settings.');
       }
     }
     const values = { name, description, schedule: { frequency: schedule } as HabitSchedule, habitIds: selectedHabitIds, reminders: finalReminders };
@@ -90,7 +91,7 @@ export const RoutinesScreen = ({ onClose, initialRoutineId, onInitialRoutineHand
     setEditorVisible(false);
   };
 
-  const confirmDelete = (routine: Routine) => Alert.alert('Delete routine?', `“${routine.name}” and its routine history will be deleted. Habit logs remain unchanged.`, [
+  const confirmDelete = (routine: Routine) => AppAlert.alert('Delete routine?', `“${routine.name}” and its routine history will be deleted. Habit logs remain unchanged.`, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete routine', style: 'destructive', onPress: () => deleteRoutine(routine.id) },
   ]);
@@ -169,11 +170,11 @@ export const RoutinesScreen = ({ onClose, initialRoutineId, onInitialRoutineHand
                   const entry = routine.logs.find(log => log.date === date && Boolean(log.completedAt));
                   const weekday = new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 1);
                   const trackable = isTrackableOnDate(routine, date);
-                  return <TouchableOpacity key={date} accessibilityRole="button" accessibilityLabel={`${weekday}, ${date}: ${entry ? 'routine complete' : 'not completed'}${date === todayDateStr ? ', today' : ''}`} disabled={!allowed || !trackable} onPress={() => { const result = toggleRoutineLog(routine.id, date); if (result.error) Alert.alert('Could not update routine history', result.error); }} style={[styles.historyDay, { borderColor: entry ? colors.accent : colors.border, backgroundColor: entry ? `${colors.accent}22` : colors.secondaryBackground, opacity: trackable ? 1 : 0.5 }]}><Text style={[styles.historyDayText, { color: entry ? colors.accent : colors.secondaryText }]}>{weekday}</Text></TouchableOpacity>;
+                  return <TouchableOpacity key={date} accessibilityRole="button" accessibilityLabel={`${weekday}, ${date}: ${entry ? 'routine complete' : 'not completed'}${date === todayDateStr ? ', today' : ''}`} disabled={!allowed || !trackable} onPress={() => { const result = toggleRoutineLog(routine.id, date); if (result.error) AppAlert.alert('Could not update routine history', result.error); }} style={[styles.historyDay, { borderColor: entry ? colors.accent : colors.border, backgroundColor: entry ? `${colors.accent}22` : colors.secondaryBackground, opacity: trackable ? 1 : 0.5 }]}><Text style={[styles.historyDayText, { color: entry ? colors.accent : colors.secondaryText }]}>{weekday}</Text></TouchableOpacity>;
                 })}
               </View>
               <View style={styles.actions}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel={logged ? `Undo ${routine.name} completion today` : `Mark ${routine.name} complete today`} disabled={!allowed || !routineScheduledToday} style={[styles.completeButton, { borderColor: logged ? colors.accent : colors.border, backgroundColor: logged ? `${colors.accent}1A` : colors.secondaryBackground, opacity: routineScheduledToday ? 1 : 0.5 }]} onPress={() => { const result = toggleRoutineLog(routine.id, todayDateStr); if (result.error) Alert.alert('Could not log routine', result.error); }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={logged ? `Undo ${routine.name} completion today` : `Mark ${routine.name} complete today`} disabled={!allowed || !routineScheduledToday} style={[styles.completeButton, { borderColor: logged ? colors.accent : colors.border, backgroundColor: logged ? `${colors.accent}1A` : colors.secondaryBackground, opacity: routineScheduledToday ? 1 : 0.5 }]} onPress={() => { const result = toggleRoutineLog(routine.id, todayDateStr); if (result.error) AppAlert.alert('Could not log routine', result.error); }}>
                   <Ionicons name={logged ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={logged ? colors.accent : colors.secondaryText} /><Text style={[styles.completeText, { color: logged ? colors.accent : colors.secondaryText }]}>{logged ? 'Routine complete' : 'Mark routine complete'}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${routine.name}`} onPress={() => openEditor(routine)} disabled={!allowed} style={styles.iconAction}><Ionicons name="create-outline" size={19} color={colors.secondaryText} /></TouchableOpacity>

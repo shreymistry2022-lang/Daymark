@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Modal,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppAlert } from './AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -190,7 +190,7 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
   };
 
   const handleDeleteNote = (entry: JournalEntry) => {
-    Alert.alert('Delete note?', 'This note will be removed from your journal.', [
+    AppAlert.alert('Delete note?', 'This note will be removed from your journal.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { AppAlert } from '../components/AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { spacing, radii } from '../theme/tokens';
@@ -76,7 +77,7 @@ export const JournalScreen = ({ onClose, initialEntryId, onInitialEntryHandled }
   };
 
   const confirmDelete = (entry: JournalEntry) =>
-    Alert.alert('Delete journal entry?', 'This entry will be removed from your journal.', [
+    AppAlert.alert('Delete journal entry?', 'This entry will be removed from your journal.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => deleteEntry(entry.id) },
     ]);

@@ -2,7 +2,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppAlert } from './AppDialog';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -84,10 +84,10 @@ export const BackupRestoreModal = ({
     setDriveState(res.state);
     if (res.cancelled) return;
     if (res.error) {
-      Alert.alert('Google Drive Backup', res.error);
+      AppAlert.alert('Google Drive Backup', res.error);
       return;
     }
-    Alert.alert(
+    AppAlert.alert(
       'Google Drive Backup Enabled',
       `Backed up ${allHabits.length} habit${allHabits.length === 1 ? '' : 's'} to ${res.state.email ?? 'Google Drive'}. Daymark will now back up once a day.`
     );
@@ -99,14 +99,14 @@ export const BackupRestoreModal = ({
     setDriveBusy(false);
     setDriveState(res.state);
     if (res.error) {
-      Alert.alert('Backup Failed', res.error);
+      AppAlert.alert('Backup Failed', res.error);
       return;
     }
-    Alert.alert('Backup Complete', 'Your habits are backed up to Google Drive.');
+    AppAlert.alert('Backup Complete', 'Your habits are backed up to Google Drive.');
   };
 
   const handleTurnOffDrive = () => {
-    Alert.alert(
+    AppAlert.alert(
       'Turn off Google Drive backup?',
       'Your existing backup file in Google Drive will stay safe, but automatic daily backups will stop.',
       [
@@ -129,15 +129,15 @@ export const BackupRestoreModal = ({
     setDriveBusy(false);
     if (res.cancelled) return;
     if (res.error || !res.payload) {
-      Alert.alert('Restore from Google Drive', res.error || 'No backup found.');
+      AppAlert.alert('Restore from Google Drive', res.error || 'No backup found.');
       return;
     }
     const imported = importHabitsJson(res.payload);
     if (imported.error) {
-      Alert.alert('Restore Failed', imported.error);
+      AppAlert.alert('Restore Failed', imported.error);
       return;
     }
-    Alert.alert(
+    AppAlert.alert(
       'Backup Restored',
       `Restored ${imported.count ?? 0} habit${imported.count === 1 ? '' : 's'} from ${res.email ?? 'Google Drive'}.`
     );
@@ -154,12 +154,12 @@ export const BackupRestoreModal = ({
       };
       await AsyncStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(meta));
       setSnapshotMeta(meta);
-      Alert.alert(
+      AppAlert.alert(
         'Device Backup Saved',
         `Saved ${allHabits.length} habit${allHabits.length === 1 ? '' : 's'} to this device.`
       );
     } catch {
-      Alert.alert('Backup Failed', 'Could not save the backup snapshot on this device.');
+      AppAlert.alert('Backup Failed', 'Could not save the backup snapshot on this device.');
     }
   };
 
@@ -167,25 +167,25 @@ export const BackupRestoreModal = ({
     if (!snapshotMeta) return;
     const res = importHabitsJson(snapshotMeta.payload);
     if (res.error) {
-      Alert.alert('Restore Failed', res.error);
+      AppAlert.alert('Restore Failed', res.error);
       return;
     }
-    Alert.alert('Backup Restored', `Restored ${res.count ?? 0} habit${res.count === 1 ? '' : 's'} from your device backup.`);
+    AppAlert.alert('Backup Restored', `Restored ${res.count ?? 0} habit${res.count === 1 ? '' : 's'} from your device backup.`);
     setShowRestorePanel(false);
   };
 
   const handleRestorePasted = () => {
     const trimmed = pastedJson.trim();
     if (!trimmed) {
-      Alert.alert('Paste Backup JSON', 'Paste the contents of a Daymark JSON export file first.');
+      AppAlert.alert('Paste Backup JSON', 'Paste the contents of a Daymark JSON export file first.');
       return;
     }
     const res = importHabitsJson(trimmed);
     if (res.error) {
-      Alert.alert('Restore Failed', res.error);
+      AppAlert.alert('Restore Failed', res.error);
       return;
     }
-    Alert.alert('Backup Restored', `Restored ${res.count ?? 0} habit${res.count === 1 ? '' : 's'}.`);
+    AppAlert.alert('Backup Restored', `Restored ${res.count ?? 0} habit${res.count === 1 ? '' : 's'}.`);
     setPastedJson('');
     setShowRestorePanel(false);
   };

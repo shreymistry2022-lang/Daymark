@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Text, TextInput, TouchableOpacity, View, StyleSheet } from 'react-native';
+import { Text, TextInput, TouchableOpacity, View, StyleSheet } from 'react-native';
+import { AppAlert } from './AppDialog';
 import { Habit } from '../services/HabitContext';
 import { HabitLog } from '../domain/habitTypes';
 import { useTheme } from '../theme/ThemeProvider';
@@ -23,7 +24,7 @@ export const HabitTrackingControl = ({ habit, date, onSave }: Props) => {
   const saveValue = (value: number) => {
     setDraft(String(value));
     const result = onSave(habit.id, { date, value, outcome: value >= target ? 'completed' : undefined });
-    if (result.error) Alert.alert('Could not save progress', result.error);
+    if (result.error) AppAlert.alert('Could not save progress', result.error);
   };
 
   if (habit.habitKind === 'quit') {
@@ -34,7 +35,7 @@ export const HabitTrackingControl = ({ habit, date, onSave }: Props) => {
         style={[styles.action, { borderColor: isLapse ? colors.error : colors.border, backgroundColor: isLapse ? `${colors.error}18` : colors.secondaryBackground }]}
         onPress={() => {
           const result = onSave(habit.id, { date, outcome: isLapse ? 'completed' : 'lapse' });
-          if (result.error) Alert.alert('Could not save update', result.error);
+          if (result.error) AppAlert.alert('Could not save update', result.error);
         }}
       >
         <Text style={[styles.actionText, { color: isLapse ? colors.error : colors.secondaryText }]}>{isLapse ? 'Lapse recorded · Undo' : 'Record lapse'}</Text>

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Modal,
   Platform,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppAlert } from './AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Purchases, { PurchasesPackage } from 'react-native-purchases';
@@ -129,14 +129,14 @@ export const PaywallModal = ({ visible, onClose }: Props) => {
 
   const buy = async (item?: PurchasesPackage) => {
     if (!canPurchase) {
-      Alert.alert(
+      AppAlert.alert(
         'Store Subscriptions Connecting',
         'In-app subscriptions are connecting to Google Play. Once your Google Play Store subscription setup is finalized, purchases will process directly through Google Play.'
       );
       return;
     }
     if (!item) {
-      Alert.alert(
+      AppAlert.alert(
         'Store Subscriptions Connecting',
         'In-app subscriptions are connecting to Google Play. Once your Google Play Store subscription setup is finalized, purchases will process directly through Google Play.'
       );
@@ -145,7 +145,7 @@ export const PaywallModal = ({ visible, onClose }: Props) => {
     setBusy(true);
     const result = await purchase(item);
     setBusy(false);
-    if (result.error) Alert.alert('Purchase unavailable', result.error);
+    if (result.error) AppAlert.alert('Purchase unavailable', result.error);
     else if (!result.cancelled) onClose();
   };
 
@@ -153,23 +153,23 @@ export const PaywallModal = ({ visible, onClose }: Props) => {
     setBusy(true);
     const result = await restore();
     setBusy(false);
-    if (result.error) Alert.alert('Restore purchases', result.error);
+    if (result.error) AppAlert.alert('Restore purchases', result.error);
     else onClose();
   };
 
   const openLegal = async (url?: string) => {
     if (!url) {
-      Alert.alert('Link unavailable', 'Add the legal page URL in the app configuration before release.');
+      AppAlert.alert('Link unavailable', 'Add the legal page URL in the app configuration before release.');
       return;
     }
     try { await Linking.openURL(url); }
-    catch { Alert.alert('Unable to open link', 'Please try again later.'); }
+    catch { AppAlert.alert('Unable to open link', 'Please try again later.'); }
   };
 
   const manage = async () => {
     if (!isConfigured || Platform.OS === 'web') return;
     try { await Purchases.showManageSubscriptions(); }
-    catch { Alert.alert('Unable to open subscriptions', 'Manage your plan from your Apple App Store or Google Play account settings.'); }
+    catch { AppAlert.alert('Unable to open subscriptions', 'Manage your plan from your Apple App Store or Google Play account settings.'); }
   };
 
   const handleContinue = () => {

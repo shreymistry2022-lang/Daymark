@@ -7,9 +7,9 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Alert,
   Platform,
 } from 'react-native';
+import { AppAlert } from '../components/AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { spacing, radii } from '../theme/tokens';
@@ -78,7 +78,7 @@ export const HabitsScreen = () => {
       }
       return;
     }
-    Alert.alert(
+    AppAlert.alert(
       'Delete Habit',
       `Are you sure you want to delete "${name}"? This cannot be undone.`,
       [

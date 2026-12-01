@@ -1,7 +1,7 @@
 // App.tsx
 import './src/services/backgroundNotificationTask';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, Text, TouchableOpacity, View } from 'react-native';
 import * as Updates from 'expo-updates';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -16,6 +16,7 @@ import BottomTabNavigator from './src/navigation/BottomTabNavigator';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
 import { CelebrationOverlay } from './src/components/CelebrationOverlay';
 import { NotificationPermissionModal } from './src/components/NotificationPermissionModal';
+import { AppAlert, AppDialogHost } from './src/components/AppDialog';
 import {
   checkNotificationPermissionStatus,
   COMPLETE_HABIT_ACTION,
@@ -100,7 +101,7 @@ function RootNavigator() {
   useEffect(() => {
     void setupNotificationChannelsAsync();
     return subscribeToReminderAlerts(alert => {
-      Alert.alert(
+      AppAlert.alert(
         alert.title,
         alert.body,
         [{ text: 'OK' }]
@@ -221,6 +222,7 @@ function RootNavigator() {
           />
         </NavigationContainer>
       )}
+      <AppDialogHost />
     </View>
   );
 }

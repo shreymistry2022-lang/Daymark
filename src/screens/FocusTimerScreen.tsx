@@ -7,10 +7,10 @@ import {
   TouchableOpacity,
   ScrollView,
   Modal,
-  Alert,
   Platform,
   TextInput,
 } from 'react-native';
+import { AppAlert } from '../components/AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -249,7 +249,7 @@ export const FocusTimerScreen = () => {
       });
     }
 
-    Alert.alert(
+    AppAlert.alert(
       'Session Complete! 🎉',
       `Great job! You completed a ${targetMinutes}-minute focus session for "${selectedHabit?.name || 'Focus'}".`,
       [{ text: 'Awesome' }],
@@ -422,7 +422,7 @@ export const FocusTimerScreen = () => {
             accessibilityRole="button"
             accessibilityLabel="Focus timer help"
             onPress={() =>
-              Alert.alert(
+              AppAlert.alert(
                 'Focus Habit Timer',
                 'Select a habit to link your focus session. When a countdown finishes, progress is automatically recorded for today!',
               )

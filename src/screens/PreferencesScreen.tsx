@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   AppState,
   Linking,
   ScrollView,
@@ -12,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppAlert } from '../components/AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { spacing, radii, THEME_OPTIONS, ThemeMode } from '../theme/tokens';
@@ -120,7 +120,7 @@ export const PreferencesScreen = ({ onClose }: Props) => {
       new Intl.DateTimeFormat('en-US', { timeZone: value }).format();
       updatePreferences({ timezone: value });
     } catch {
-      Alert.alert(
+      AppAlert.alert(
         'Timezone not recognized',
         'Enter a valid IANA timezone, such as Asia/Kolkata or America/New_York.',
       );
@@ -136,7 +136,7 @@ export const PreferencesScreen = ({ onClose }: Props) => {
     }
     const parsed = parseTimeString(time);
     if (!parsed) {
-      Alert.alert('Invalid Time', 'Enter a valid time such as 07:00, 7:00 AM, or 10:30 PM.');
+      AppAlert.alert('Invalid Time', 'Enter a valid time such as 07:00, 7:00 AM, or 10:30 PM.');
       if (field === 'wakeTime') setWakeDraft(preferences.wakeTime ?? '');
       else setSleepDraft(preferences.sleepTime ?? '');
       return;
@@ -150,20 +150,20 @@ export const PreferencesScreen = ({ onClose }: Props) => {
       const scheduled = await sendTestNotificationAsync();
       if (scheduled) {
         setNotiGranted(true);
-        Alert.alert(
+        AppAlert.alert(
           'Test Reminder Scheduled 🔔',
           'Look for your test habit notification on your phone in about 2 seconds.',
         );
       } else {
         const status = await checkNotificationPermissionStatus();
         setNotiGranted(status.granted);
-        Alert.alert(
+        AppAlert.alert(
           'Notifications Disabled',
           'Notification permission is currently off. Please enable notifications for Daymark in your phone settings.',
         );
       }
     } catch (err: any) {
-      Alert.alert('Test Notification Error', err?.message || 'Could not schedule test notification.');
+      AppAlert.alert('Test Notification Error', err?.message || 'Could not schedule test notification.');
     }
   };
 

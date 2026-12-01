@@ -6,10 +6,10 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   Linking,
   Platform,
 } from 'react-native';
+import { AppAlert } from './AppDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, radii } from '../theme/tokens';
@@ -44,7 +44,7 @@ export const NotificationPermissionModal = ({
 
       // If Android/iOS has permanently denied permission, direct the user to device settings
       if (!canAskAgain && Platform.OS !== 'web') {
-        Alert.alert(
+        AppAlert.alert(
           'Notifications Disabled',
           'Notifications are currently disabled for Daymark in your phone settings. Would you like to open Settings to turn them on?',
           [
