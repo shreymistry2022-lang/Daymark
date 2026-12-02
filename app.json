@@ -78,7 +78,14 @@
               "name": "DaymarkTodayWidget",
               "displayName": "Daymark Today",
               "description": "See today's habit progress at a glance",
+              "android": {
+                "initialLayout": "./src/widgets/DaymarkTodayWidget.android.tsx",
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              },
               "ios": {
+                "initialLayout": "./src/widgets/DaymarkTodayWidget.ios.tsx",
                 "supportedFamilies": [
                   "systemSmall",
                   "systemMedium"
@@ -90,6 +97,7 @@
               "displayName": "Small Habit Widget",
               "description": "Widget showing your consistency",
               "android": {
+                "initialLayout": "./src/widgets/SmallHabitWidget.android.tsx",
                 "targetCellWidth": 2,
                 "targetCellHeight": 1,
                 "minWidth": 110,
@@ -97,6 +105,7 @@
                 "resizeMode": "both"
               },
               "ios": {
+                "initialLayout": "./src/widgets/SmallHabitWidget.ios.tsx",
                 "supportedFamilies": [
                   "systemSmall"
                 ]
@@ -107,6 +116,7 @@
               "displayName": "Compact Habit List",
               "description": "Displays multiple habits in a compact list",
               "android": {
+                "initialLayout": "./src/widgets/CompactHabitListWidget.android.tsx",
                 "targetCellWidth": 4,
                 "targetCellHeight": 1,
                 "minWidth": 250,
@@ -114,6 +124,7 @@
                 "resizeMode": "both"
               },
               "ios": {
+                "initialLayout": "./src/widgets/CompactHabitListWidget.ios.tsx",
                 "supportedFamilies": [
                   "systemMedium"
                 ]
@@ -124,6 +135,7 @@
               "displayName": "Medium Habit Widget",
               "description": "Widget showing your consistency",
               "android": {
+                "initialLayout": "./src/widgets/MediumHabitWidget.android.tsx",
                 "targetCellWidth": 4,
                 "targetCellHeight": 1,
                 "minWidth": 250,
@@ -131,6 +143,7 @@
                 "resizeMode": "both"
               },
               "ios": {
+                "initialLayout": "./src/widgets/MediumHabitWidget.ios.tsx",
                 "supportedFamilies": [
                   "systemMedium"
                 ]
