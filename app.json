@@ -84,6 +84,57 @@
                   "systemMedium"
                 ]
               }
+            },
+            {
+              "name": "SmallHabitWidget",
+              "displayName": "Small Habit Widget",
+              "description": "Widget showing your consistency",
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 1,
+                "minWidth": 110,
+                "minHeight": 60,
+                "resizeMode": "both"
+              },
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall"
+                ]
+              }
+            },
+            {
+              "name": "CompactHabitListWidget",
+              "displayName": "Compact Habit List",
+              "description": "Displays multiple habits in a compact list",
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 1,
+                "minWidth": 250,
+                "minHeight": 60,
+                "resizeMode": "both"
+              },
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ]
+              }
+            },
+            {
+              "name": "MediumHabitWidget",
+              "displayName": "Medium Habit Widget",
+              "description": "Widget showing your consistency",
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 1,
+                "minWidth": 250,
+                "minHeight": 60,
+                "resizeMode": "both"
+              },
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ]
+              }
             }
           ]
         }

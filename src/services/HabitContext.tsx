@@ -11,6 +11,9 @@ import { replaceLocalHabitReminders, cleanupDuplicateNotificationsAsync, schedul
 import { usePreferences } from './PreferencesContext';
 import { dateKeyInTimezone } from '../domain/preferencesEngine';
 import DaymarkTodayWidget from '../widgets/DaymarkTodayWidget';
+import SmallHabitWidget from '../widgets/SmallHabitWidget';
+import CompactHabitListWidget from '../widgets/CompactHabitListWidget';
+import MediumHabitWidget from '../widgets/MediumHabitWidget';
 import { useDeviceIdentity } from './DeviceIdentityProvider';
 
 export interface Habit {
@@ -627,9 +630,57 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
         }),
         dateLabel: new Date(`${todayStr}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
       });
+
+      const buildWidgetRows = (habit: Habit | undefined, weeksCount: number): boolean[][] => {
+        if (!habit) return Array.from({ length: 7 }, () => Array(weeksCount).fill(false));
+        const todayIdx = (todayReferenceDate.getDay() + 6) % 7;
+        const gridEnd = addLocalDays(todayStr, 6 - todayIdx);
+        const gridStart = addLocalDays(gridEnd, -(weeksCount * 7 - 1));
+        return Array.from({ length: 7 }, (_, rowIdx) =>
+          Array.from({ length: weeksCount }, (_, colIdx) => {
+            const d = addLocalDays(gridStart, colIdx * 7 + rowIdx);
+            return d <= todayStr && getHabitDayStatus(habit, d, todayReferenceDate) === 'completed';
+          })
+        );
+      };
+
+      const leadHabit = sortedActiveHabits[0];
+      const leadDoneToday = leadHabit
+        ? getHabitDayStatus(leadHabit, todayStr, todayReferenceDate) === 'completed'
+        : false;
+
+      SmallHabitWidget.updateSnapshot({
+        habitName: leadHabit?.name ?? 'Add a habit',
+        description: leadHabit?.description ?? '',
+        color: leadHabit?.color ?? '#38BDF8',
+        completedToday: leadDoneToday,
+        rows: buildWidgetRows(leadHabit, 10),
+      });
+
+      MediumHabitWidget.updateSnapshot({
+        habitName: leadHabit?.name ?? 'Add a habit',
+        description: leadHabit?.description || leadHabit?.category || '',
+        color: leadHabit?.color ?? '#38BDF8',
+        completedToday: leadDoneToday,
+        rows: buildWidgetRows(leadHabit, 18),
+      });
+
+      const compactDays = Array.from({ length: 12 }, (_, idx) => addLocalDays(todayStr, idx - 11));
+      const DAY_2 = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+      CompactHabitListWidget.updateSnapshot({
+        dayLabels: compactDays.map(d => {
+          const parsed = parseLocalDate(d);
+          return parsed ? DAY_2[parsed.getDay()] : '';
+        }),
+        habits: sortedActiveHabits.slice(0, 3).map(h => ({
+          name: h.name,
+          color: h.color,
+          days: compactDays.map(d => getHabitDayStatus(h, d, todayReferenceDate) === 'completed'),
+        })),
+      });
     }, 350);
     return () => { clearTimeout(timer); };
-  }, [isLoadingData, completedToday, totalToday, scheduledTodayHabits, todayStr, todayReferenceDate]);
+  }, [isLoadingData, completedToday, totalToday, scheduledTodayHabits, sortedActiveHabits, todayStr, todayReferenceDate]);
 
   return (
     <HabitContext.Provider
