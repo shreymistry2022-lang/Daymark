@@ -72,7 +72,10 @@ const saveGoogleDriveState = async (state: GoogleDriveBackupState) => {
   await AsyncStorage.setItem(DRIVE_STATE_KEY, JSON.stringify(state)).catch(() => {});
 };
 
-const getAccessToken = async (interactive: boolean): Promise<{ token: string; email: string | null }> => {
+const getAccessToken = async (
+  interactive: boolean,
+  forceAccountPicker = false
+): Promise<{ token: string; email: string | null }> => {
   const gs = ensureConfigured();
   if (!gs) {
     throw new Error('Google Drive backup requires a development or production build (not available in Expo Go or Web).');
@@ -82,26 +85,35 @@ const getAccessToken = async (interactive: boolean): Promise<{ token: string; em
     await gs.hasPlayServices({ showPlayServicesUpdateDialog: true });
   }
 
-  let email: string | null = gs.getCurrentUser()?.user?.email ?? null;
+  if (forceAccountPicker && interactive) {
+    await gs.signOut().catch(() => {});
+  }
+
+  let currentUser = forceAccountPicker ? null : gs.getCurrentUser();
+  let email: string | null = currentUser?.user?.email ?? null;
+  let scopes: string[] = currentUser?.scopes ?? [];
+
   if (!email) {
-    const silent = await gs.signInSilently().catch(() => null);
+    const silent = forceAccountPicker ? null : await gs.signInSilently().catch(() => null);
     if (silent?.type === 'success') {
       email = silent.data.user.email;
+      scopes = silent.data.scopes ?? [];
     } else if (interactive) {
       const res = await gs.signIn();
       if (res.type !== 'success') {
         throw new Error('CANCELLED');
       }
       email = res.data.user.email;
-      // Ensure drive.appdata scope is granted
-      if (!res.data.scopes?.includes(DRIVE_SCOPE)) {
-        const added = await gs.addScopes({ scopes: [DRIVE_SCOPE] });
-        if (added && added.type !== 'success') {
-          throw new Error('Google Drive permission was not granted.');
-        }
-      }
+      scopes = res.data.scopes ?? [];
     } else {
       throw new Error('Not signed in to Google.');
+    }
+  }
+
+  if (interactive && !scopes.includes(DRIVE_SCOPE)) {
+    const added = await gs.addScopes({ scopes: [DRIVE_SCOPE] });
+    if (added && added.type !== 'success') {
+      throw new Error('Google Drive permission was not granted.');
     }
   }
 
@@ -112,26 +124,58 @@ const getAccessToken = async (interactive: boolean): Promise<{ token: string; em
   return { token: tokens.accessToken, email };
 };
 
-const findBackupFile = async (accessToken: string): Promise<DriveBackupFileInfo | null> => {
-  const q = encodeURIComponent(`name='${BACKUP_FILE_NAME}' and trashed=false`);
-  const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime,size)`;
+const fetchWithTokenRetry = async (
+  url: string,
+  init: RequestInit,
+  token: string,
+  interactive: boolean
+): Promise<{ res: Response; token: string }> => {
   const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    ...init,
+    headers: {
+      ...(init.headers ?? {}),
+      Authorization: `Bearer ${token}`,
+    },
   });
+  if (res.status !== 401) {
+    return { res, token };
+  }
+  const gs = ensureConfigured();
+  if (gs?.clearCachedAccessToken) {
+    await gs.clearCachedAccessToken(token).catch(() => {});
+  }
+  const refreshed = await getAccessToken(interactive);
+  const retryRes = await fetch(url, {
+    ...init,
+    headers: {
+      ...(init.headers ?? {}),
+      Authorization: `Bearer ${refreshed.token}`,
+    },
+  });
+  return { res: retryRes, token: refreshed.token };
+};
+
+const findBackupFile = async (
+  accessToken: string,
+  interactive: boolean
+): Promise<{ file: DriveBackupFileInfo | null; token: string }> => {
+  const q = encodeURIComponent(`name='${BACKUP_FILE_NAME}' and trashed=false`);
+  const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,size)`;
+  const { res, token } = await fetchWithTokenRetry(url, { method: 'GET' }, accessToken, interactive);
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
     throw new Error(`Google Drive lookup failed (${res.status}): ${errText}`);
   }
   const data = (await res.json()) as { files?: DriveBackupFileInfo[] };
-  return data.files?.[0] ?? null;
+  return { file: data.files?.[0] ?? null, token };
 };
 
 export const connectAndBackupToGoogleDrive = async (
   jsonPayload: string
 ): Promise<{ state: GoogleDriveBackupState; error?: string; cancelled?: boolean }> => {
   try {
-    const { token, email } = await getAccessToken(true);
-    await uploadPayloadWithToken(token, jsonPayload);
+    const { token, email } = await getAccessToken(true, true);
+    await uploadPayloadWithToken(token, jsonPayload, true);
     const next: GoogleDriveBackupState = {
       enabled: true,
       email,
@@ -148,20 +192,25 @@ export const connectAndBackupToGoogleDrive = async (
   }
 };
 
-const uploadPayloadWithToken = async (accessToken: string, jsonPayload: string): Promise<void> => {
-  const existing = await findBackupFile(accessToken);
+const uploadPayloadWithToken = async (
+  accessToken: string,
+  jsonPayload: string,
+  interactive: boolean
+): Promise<void> => {
+  const { file: existing, token } = await findBackupFile(accessToken, interactive);
 
   if (existing) {
-    const res = await fetch(
+    const { res } = await fetchWithTokenRetry(
       `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media`,
       {
         method: 'PATCH',
         headers: {
-          Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
         body: jsonPayload,
-      }
+      },
+      token,
+      interactive
     );
     if (!res.ok) {
       throw new Error(`Google Drive update failed (${res.status}).`);
@@ -184,14 +233,18 @@ const uploadPayloadWithToken = async (accessToken: string, jsonPayload: string):
     `${jsonPayload}\r\n` +
     `--${boundary}--`;
 
-  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': `multipart/related; boundary=${boundary}`,
+  const { res } = await fetchWithTokenRetry(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': `multipart/related; boundary=${boundary}`,
+      },
+      body,
     },
-    body,
-  });
+    token,
+    interactive
+  );
   if (!res.ok) {
     throw new Error(`Google Drive upload failed (${res.status}).`);
   }
@@ -202,7 +255,7 @@ export const backupNowToGoogleDrive = async (
 ): Promise<{ state: GoogleDriveBackupState; error?: string }> => {
   try {
     const { token, email } = await getAccessToken(true);
-    await uploadPayloadWithToken(token, jsonPayload);
+    await uploadPayloadWithToken(token, jsonPayload, true);
     const next: GoogleDriveBackupState = {
       enabled: true,
       email,
@@ -222,23 +275,34 @@ export const restoreFromGoogleDrive = async (): Promise<{
   payload?: string;
   email?: string | null;
   modifiedTime?: string;
+  state?: GoogleDriveBackupState;
   error?: string;
   cancelled?: boolean;
 }> => {
   try {
-    const { token, email } = await getAccessToken(true);
-    const existing = await findBackupFile(token);
+    const currentState = await getGoogleDriveState();
+    const { token, email } = await getAccessToken(true, !currentState.enabled);
+    const { file: existing, token: activeToken } = await findBackupFile(token, true);
     if (!existing) {
-      return { error: 'No Daymark backup was found in this Google Drive account.' };
+      return { error: `No Daymark backup was found in ${email ?? 'this Google Drive account'}.` };
     }
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const { res } = await fetchWithTokenRetry(
+      `https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`,
+      { method: 'GET' },
+      activeToken,
+      true
+    );
     if (!res.ok) {
       return { error: `Could not download backup (${res.status}).` };
     }
     const payload = await res.text();
-    return { payload, email, modifiedTime: existing.modifiedTime };
+    const nextState: GoogleDriveBackupState = {
+      enabled: true,
+      email: email ?? currentState.email,
+      lastBackupAt: existing.modifiedTime ?? currentState.lastBackupAt ?? new Date().toISOString(),
+    };
+    await saveGoogleDriveState(nextState);
+    return { payload, email, modifiedTime: existing.modifiedTime, state: nextState };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Could not restore from Google Drive.';
     if (msg === 'CANCELLED') return { cancelled: true };
@@ -268,7 +332,7 @@ export const maybeRunDailyGoogleDriveBackup = async (getPayload: () => string): 
 
   try {
     const { token, email } = await getAccessToken(false);
-    await uploadPayloadWithToken(token, getPayload());
+    await uploadPayloadWithToken(token, getPayload(), false);
     await saveGoogleDriveState({
       enabled: true,
       email: email ?? state.email,

@@ -137,6 +137,9 @@ export const BackupRestoreModal = ({
       AppAlert.alert('Restore Failed', imported.error);
       return;
     }
+    if (res.state) {
+      setDriveState(res.state);
+    }
     AppAlert.alert(
       'Backup Restored',
       `Restored ${imported.count ?? 0} habit${imported.count === 1 ? '' : 's'} from ${res.email ?? 'Google Drive'}.`

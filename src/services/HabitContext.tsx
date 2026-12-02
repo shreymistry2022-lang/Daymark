@@ -15,6 +15,7 @@ import SmallHabitWidget from '../widgets/SmallHabitWidget';
 import CompactHabitListWidget from '../widgets/CompactHabitListWidget';
 import MediumHabitWidget from '../widgets/MediumHabitWidget';
 import { useDeviceIdentity } from './DeviceIdentityProvider';
+import { maybeRunDailyGoogleDriveBackup } from './googleDriveBackup';
 
 export interface Habit {
   id: string;
@@ -105,6 +106,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
   const habitsRef = useRef(habits);
   const deviceOwnerIdRef = useRef(deviceOwnerId);
   const toggleSideEffectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isSavingHabitsRef = useRef(false);
 
   useEffect(() => {
     habitsRef.current = habits;
@@ -170,14 +172,27 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     return () => { isMounted = false; };
   }, [isReady]);
 
+  const exportDataJson = useCallback(() => {
+    const currentHabits = habitsRef.current;
+    return JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        totalHabits: currentHabits.length,
+        habits: currentHabits,
+      },
+      null,
+      2
+    );
+  }, []);
+
   // Reload habits from AsyncStorage on foreground so background notification completions appear immediately
   useEffect(() => {
     if (!isReady) return;
     const sub = AppState.addEventListener('change', state => {
-      if (state !== 'active' || toggleSideEffectTimerRef.current) return;
+      if (state !== 'active' || toggleSideEffectTimerRef.current || isSavingHabitsRef.current) return;
       void AsyncStorage.getItem(STORAGE_KEYS.HABITS)
         .then(raw => {
-          if (!raw) return;
+          if (!raw || isSavingHabitsRef.current) return;
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
             habitsRef.current = parsed;
@@ -185,17 +200,21 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
           }
         })
         .catch(() => {});
+      void maybeRunDailyGoogleDriveBackup(() => exportDataJson());
     });
     return () => sub.remove();
-  }, [isReady]);
+  }, [isReady, exportDataJson]);
 
   const saveHabits = async (updated: Habit[]) => {
     setHabits(updated);
     habitsRef.current = updated;
+    isSavingHabitsRef.current = true;
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.HABITS, JSON.stringify(updated));
     } catch (err) {
       console.error('Failed to save recorded habits locally:', err);
+    } finally {
+      isSavingHabitsRef.current = false;
     }
   };
 
@@ -205,11 +224,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
         { ...habit, notificationsEnabled: preferences.notifications.daily, soundEnabled: preferences.soundEnabled },
         previous?.reminders,
       );
-      const saved = await AsyncStorage.getItem(STORAGE_KEYS.HABITS);
-      let latest: Habit[] = fallbackHabits;
-      if (saved) {
-        try { latest = JSON.parse(saved) as Habit[]; } catch { /* Keep the in-memory snapshot. */ }
-      }
+      const latest = habitsRef.current.length > 0 || fallbackHabits.length === 0 ? habitsRef.current : fallbackHabits;
       const current = latest.find(item => item.id === habit.id);
       if (!current) return;
       const changed = { ...current, reminders };
@@ -542,27 +557,34 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING, 'false').catch(() => { });
   };
 
-  const exportDataJson = () => {
-    return JSON.stringify(
-      {
-        exportedAt: new Date().toISOString(),
-        totalHabits: habits.length,
-        habits,
-      },
-      null,
-      2
-    );
-  };
+  useEffect(() => {
+    if (isLoadingData || habits.length === 0) return;
+    void maybeRunDailyGoogleDriveBackup(() => exportDataJson());
+  }, [isLoadingData, habits.length, exportDataJson]);
 
   const importHabitsJson = (rawJson: string): { error?: string; count?: number } => {
     try {
       const parsed = JSON.parse(rawJson);
       const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.habits) ? parsed.habits : null;
       if (!list) return { error: 'Invalid backup format. Expected a Daymark JSON export.' };
-      const valid: Habit[] = list.filter(
-        (item: unknown): item is Habit =>
-          Boolean(item && typeof item === 'object' && 'id' in item && 'name' in item && Array.isArray((item as Habit).completedDates))
-      );
+      const valid: Habit[] = (list as unknown[])
+        .filter(
+          (item: unknown): item is Record<string, unknown> =>
+            Boolean(item && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string' && typeof (item as { name?: unknown }).name === 'string')
+        )
+        .map(item => {
+          const habit = item as unknown as Habit;
+          const normalizedMethod =
+            habit.habitKind !== 'quit' && (habit.trackingMethod === 'count' || habit.trackingMethod === 'measurable')
+              ? ('yes_no' as const)
+              : habit.trackingMethod;
+          return {
+            ...habit,
+            completedDates: Array.isArray(habit.completedDates) ? habit.completedDates : [],
+            streak: typeof habit.streak === 'number' ? habit.streak : 0,
+            trackingMethod: normalizedMethod,
+          };
+        });
       if (valid.length === 0) return { error: 'No valid habits found in this backup.' };
       // Replace existing device habits cleanly so starter/old habits are never mixed with restored backup
       const dedupedById = new Map<string, Habit>();
@@ -570,6 +592,11 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
       const restored = Array.from(dedupedById.values());
       void saveHabits(restored);
       void cleanupDuplicateNotificationsAsync(restored);
+      restored
+        .filter(habit => !habit.archivedAt && habit.reminders?.length)
+        .forEach(habit => {
+          void refreshReminderSchedule(habit, restored, habit);
+        });
       void schedulePendingHabitsReminderAsync(restored, {
         notificationsEnabled: preferences.notifications.daily,
         soundEnabled: preferences.soundEnabled,
