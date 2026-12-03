@@ -148,6 +148,45 @@
                   "systemMedium"
                 ]
               }
+            },
+            {
+              "name": "WeeklyProgressWidget",
+              "displayName": "Weekly Progress",
+              "description": "7-day habit completion progress bars",
+              "android": {
+                "initialLayout": "./src/widgets/WeeklyProgressWidget.android.tsx",
+                "targetCellWidth": 4,
+                "targetCellHeight": 1,
+                "minWidth": 250,
+                "minHeight": 90,
+                "resizeMode": "both"
+              },
+              "ios": {
+                "initialLayout": "./src/widgets/WeeklyProgressWidget.ios.tsx",
+                "supportedFamilies": [
+                  "systemMedium"
+                ]
+              }
+            },
+            {
+              "name": "MonthlyProgressWidget",
+              "displayName": "Monthly Progress",
+              "description": "Monthly calendar heatmap of habit progress",
+              "android": {
+                "initialLayout": "./src/widgets/MonthlyProgressWidget.android.tsx",
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "minWidth": 250,
+                "minHeight": 150,
+                "resizeMode": "both"
+              },
+              "ios": {
+                "initialLayout": "./src/widgets/MonthlyProgressWidget.ios.tsx",
+                "supportedFamilies": [
+                  "systemMedium",
+                  "systemLarge"
+                ]
+              }
             }
           ]
         }

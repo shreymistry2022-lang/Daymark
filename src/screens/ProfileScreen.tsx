@@ -24,6 +24,7 @@ import { canAccessFeature, SUBSCRIPTIONS_ENABLED } from '../services/subscriptio
 import { PaywallModal } from '../components/PaywallModal';
 import { FeedbackModal } from '../components/FeedbackModal';
 import { BackupRestoreModal } from '../components/BackupRestoreModal';
+import { WidgetSettingsModal } from '../components/WidgetSettingsModal';
 import { MinimalModalHeader } from '../components/MinimalModalHeader';
 import { checkForAppUpdates, getUpdateInfo } from '../services/updateService';
 import { RoutinesScreen } from './RoutinesScreen';
@@ -97,6 +98,7 @@ export const ProfileScreen = () => {
   const [insightsVisible, setInsightsVisible] = useState(false);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const [backupVisible, setBackupVisible] = useState(false);
+  const [widgetsVisible, setWidgetsVisible] = useState(false);
   const [themeExpanded, setThemeExpanded] = useState(false);
   const [initialRoutineId, setInitialRoutineId] = useState<string | null>(null);
   const [initialGoalId, setInitialGoalId] = useState<string | null>(null);
@@ -238,6 +240,7 @@ export const ProfileScreen = () => {
           <SettingsRow icon="book-outline" iconColor="#EC4899" label="Journal" onPress={() => setJournalVisible(true)} colors={colors} />
           <SettingsRow icon="ribbon-outline" iconColor="#A78BFA" label="Achievements" onPress={() => setAchievementsVisible(true)} colors={colors} />
           <SettingsRow icon="document-text-outline" iconColor="#10B981" label="Reports" onPress={() => setReportsVisible(true)} colors={colors} />
+          <SettingsRow icon="apps-outline" iconColor="#38BDF8" label="Home Screen Widgets" onPress={() => setWidgetsVisible(true)} colors={colors} />
           <SettingsRow icon="search-outline" iconColor="#94A3B8" label="Search Everything" onPress={() => setSearchVisible(true)} isLast colors={colors} />
         </View>
 
@@ -304,6 +307,7 @@ export const ProfileScreen = () => {
         onExportJson={() => handleExportData('json')}
         onExportCsv={() => handleExportData('csv')}
       />
+      <WidgetSettingsModal visible={widgetsVisible} onClose={() => setWidgetsVisible(false)} />
       <Modal visible={routinesVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setRoutinesVisible(false)}>
         <RoutinesScreen initialRoutineId={initialRoutineId} onInitialRoutineHandled={() => setInitialRoutineId(null)} onClose={() => { setRoutinesVisible(false); setInitialRoutineId(null); }} />
       </Modal>

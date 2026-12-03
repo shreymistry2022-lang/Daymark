@@ -14,6 +14,8 @@ import DaymarkTodayWidget from '../widgets/DaymarkTodayWidget';
 import SmallHabitWidget from '../widgets/SmallHabitWidget';
 import CompactHabitListWidget from '../widgets/CompactHabitListWidget';
 import MediumHabitWidget from '../widgets/MediumHabitWidget';
+import WeeklyProgressWidget from '../widgets/WeeklyProgressWidget';
+import MonthlyProgressWidget from '../widgets/MonthlyProgressWidget';
 import { useDeviceIdentity } from './DeviceIdentityProvider';
 import { maybeRunDailyGoogleDriveBackup } from './googleDriveBackup';
 
@@ -65,6 +67,8 @@ interface HabitContextType {
   isLoadingData: boolean;
   exportDataJson: () => string;
   importHabitsJson: (rawJson: string) => { error?: string; count?: number };
+  widgetHabitIds: { small: string | null; medium: string | null };
+  setWidgetHabitId: (slot: 'small' | 'medium', habitId: string | null) => void;
   isCelebrationVisible: boolean;
   triggerCelebration: () => void;
   dismissCelebration: () => void;
@@ -81,6 +85,7 @@ interface HabitContextType {
 const STORAGE_KEYS = {
   HABITS: '@daymark_habits_v1',
   ONBOARDING: '@daymark_onboarding_v1',
+  WIDGET_HABITS: '@daymark_widget_habits_v1',
 };
 
 const INITIAL_HABITS: Habit[] = [];
@@ -102,6 +107,10 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
   const [habits, setHabits] = useState<Habit[]>(INITIAL_HABITS);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(false);
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true);
+  const [widgetHabitIds, setWidgetHabitIds] = useState<{ small: string | null; medium: string | null }>({
+    small: null,
+    medium: null,
+  });
   const [isCelebrationVisible, setIsCelebrationVisible] = useState<boolean>(false);
   const habitsRef = useRef(habits);
   const deviceOwnerIdRef = useRef(deviceOwnerId);
@@ -126,10 +135,23 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
 
     const loadData = async () => {
       try {
-        const [savedHabitsJson, savedOnboarding] = await Promise.all([
+        const [savedHabitsJson, savedOnboarding, savedWidgetHabits] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.HABITS),
           AsyncStorage.getItem(STORAGE_KEYS.ONBOARDING),
+          AsyncStorage.getItem(STORAGE_KEYS.WIDGET_HABITS),
         ]);
+
+        if (savedWidgetHabits && isMounted) {
+          try {
+            const parsedWidgets = JSON.parse(savedWidgetHabits) as { small?: string | null; medium?: string | null };
+            setWidgetHabitIds({
+              small: typeof parsedWidgets.small === 'string' ? parsedWidgets.small : null,
+              medium: typeof parsedWidgets.medium === 'string' ? parsedWidgets.medium : null,
+            });
+          } catch {
+            // ignore invalid widget preference
+          }
+        }
 
         let localHabits: Habit[] = [];
         if (savedHabitsJson) {
@@ -199,7 +221,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
             setHabits(parsed);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
       void maybeRunDailyGoogleDriveBackup(() => exportDataJson());
     });
     return () => sub.remove();
@@ -303,9 +325,9 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     const expandedStart = !completed && (!target.startDate || dateStr < target.startDate) ? dateStr : target.startDate;
     const expandedEffective =
       !completed &&
-      !(target.configurationHistory?.length) &&
-      target.configurationEffectiveFrom &&
-      dateStr < target.configurationEffectiveFrom
+        !(target.configurationHistory?.length) &&
+        target.configurationEffectiveFrom &&
+        dateStr < target.configurationEffectiveFrom
         ? dateStr
         : target.configurationEffectiveFrom;
     const updatedHabit: Habit = {
@@ -518,8 +540,8 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     const expandedStart = !habit.startDate || log.date < habit.startDate ? log.date : habit.startDate;
     const expandedEffective =
       !(habit.configurationHistory?.length) &&
-      habit.configurationEffectiveFrom &&
-      log.date < habit.configurationEffectiveFrom
+        habit.configurationEffectiveFrom &&
+        log.date < habit.configurationEffectiveFrom
         ? log.date
         : habit.configurationEffectiveFrom;
     const changed = { ...habit, startDate: expandedStart, configurationEffectiveFrom: expandedEffective, logs, completedDates };
@@ -604,7 +626,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
         timezone: preferences.timezone,
       });
       setHasCompletedOnboarding(true);
-      AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING, 'true').catch(() => {});
+      AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING, 'true').catch(() => { });
       return { count: restored.length };
     } catch {
       return { error: 'Could not parse JSON. Make sure you pasted the full backup file.' };
@@ -645,69 +667,154 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
   );
   const totalCompletions = activeHabits.reduce((acc, habit) => acc + habit.completedDates.length, 0);
 
+  const setWidgetHabitId = useCallback((slot: 'small' | 'medium', habitId: string | null) => {
+    setWidgetHabitIds(prev => {
+      const next = { ...prev, [slot]: habitId };
+      void AsyncStorage.setItem(STORAGE_KEYS.WIDGET_HABITS, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     if (isLoadingData) return;
     const timer = setTimeout(() => {
-      DaymarkTodayWidget.updateSnapshot({
-        completed: completedToday,
-        total: totalToday,
-        habits: scheduledTodayHabits.slice(0, 3).map(habit => {
-          const completed = getHabitDayStatus(habit, todayStr, todayReferenceDate) === 'completed';
-          return `${completed ? '✓' : '○'} ${habit.name}`;
-        }),
-        dateLabel: new Date(`${todayStr}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
-      });
+      try {
+        DaymarkTodayWidget.updateSnapshot({
+          completed: completedToday,
+          total: totalToday,
+          habits: scheduledTodayHabits.slice(0, 3).map(habit => {
+            const completed = getHabitDayStatus(habit, todayStr, todayReferenceDate) === 'completed';
+            return `${completed ? '✓' : '○'} ${habit.name}`;
+          }),
+          dateLabel: new Date(`${todayStr}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+        });
 
-      const buildWidgetRows = (habit: Habit | undefined, weeksCount: number): boolean[][] => {
-        if (!habit) return Array.from({ length: 7 }, () => Array(weeksCount).fill(false));
-        const todayIdx = (todayReferenceDate.getDay() + 6) % 7;
-        const gridEnd = addLocalDays(todayStr, 6 - todayIdx);
-        const gridStart = addLocalDays(gridEnd, -(weeksCount * 7 - 1));
-        return Array.from({ length: 7 }, (_, rowIdx) =>
-          Array.from({ length: weeksCount }, (_, colIdx) => {
-            const d = addLocalDays(gridStart, colIdx * 7 + rowIdx);
-            return d <= todayStr && getHabitDayStatus(habit, d, todayReferenceDate) === 'completed';
+        const buildWidgetRows = (habit: Habit | undefined, weeksCount: number): boolean[][] => {
+          if (!habit) return Array.from({ length: 7 }, () => Array(weeksCount).fill(false));
+          const todayIdx = (todayReferenceDate.getDay() + 6) % 7;
+          const gridEnd = addLocalDays(todayStr, 6 - todayIdx);
+          const gridStart = addLocalDays(gridEnd, -(weeksCount * 7 - 1));
+          return Array.from({ length: 7 }, (_, rowIdx) =>
+            Array.from({ length: weeksCount }, (_, colIdx) => {
+              const d = addLocalDays(gridStart, colIdx * 7 + rowIdx);
+              return d <= todayStr && getHabitDayStatus(habit, d, todayReferenceDate) === 'completed';
+            })
+          );
+        };
+
+        const smallHabit = sortedActiveHabits.find(h => h.id === widgetHabitIds.small) ?? sortedActiveHabits[0];
+        const mediumHabit = sortedActiveHabits.find(h => h.id === widgetHabitIds.medium) ?? sortedActiveHabits[0];
+        const smallDoneToday = smallHabit
+          ? getHabitDayStatus(smallHabit, todayStr, todayReferenceDate) === 'completed'
+          : false;
+        const mediumDoneToday = mediumHabit
+          ? getHabitDayStatus(mediumHabit, todayStr, todayReferenceDate) === 'completed'
+          : false;
+
+        SmallHabitWidget.updateSnapshot({
+          habitName: smallHabit?.name ?? 'Add a habit',
+          description: smallHabit?.description ?? '',
+          color: smallHabit?.color ?? '#38BDF8',
+          completedToday: smallDoneToday,
+          rows: buildWidgetRows(smallHabit, 10),
+        });
+
+        MediumHabitWidget.updateSnapshot({
+          habitName: mediumHabit?.name ?? 'Add a habit',
+          description: mediumHabit?.description || mediumHabit?.category || '',
+          color: mediumHabit?.color ?? '#38BDF8',
+          completedToday: mediumDoneToday,
+          rows: buildWidgetRows(mediumHabit, 18),
+        });
+
+        const DAY_2 = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+        const compactDays = Array.from({ length: 12 }, (_, idx) => addLocalDays(todayStr, idx - 11));
+        CompactHabitListWidget.updateSnapshot({
+          dayLabels: compactDays.map(d => {
+            const parsed = parseLocalDate(d);
+            return parsed ? DAY_2[parsed.getDay()] : '';
+          }),
+          habits: sortedActiveHabits.slice(0, 3).map(h => ({
+            name: h.name,
+            color: h.color,
+            days: compactDays.map(d => getHabitDayStatus(h, d, todayReferenceDate) === 'completed'),
+          })),
+        });
+
+        // Weekly Progress Widget (last 7 days ending today)
+        const weekDates = Array.from({ length: 7 }, (_, idx) => addLocalDays(todayStr, idx - 6));
+        let weekCompletedTotal = 0;
+        let weekScheduledTotal = 0;
+        const weeklyDays = weekDates.map(d => {
+          const scheduledForDay = sortedActiveHabits.filter(h => isScheduledOnDate(h, d));
+          const doneForDay = scheduledForDay.filter(h => getHabitDayStatus(h, d, todayReferenceDate) === 'completed').length;
+          weekCompletedTotal += doneForDay;
+          weekScheduledTotal += scheduledForDay.length;
+          const parsed = parseLocalDate(d);
+          return {
+            label: parsed ? DAY_2[parsed.getDay()] : '',
+            completed: doneForDay,
+            scheduled: scheduledForDay.length,
+            isToday: d === todayStr,
+          };
+        });
+        const weekRate = weekScheduledTotal > 0 ? Math.round((weekCompletedTotal / weekScheduledTotal) * 100) : 0;
+        WeeklyProgressWidget.updateSnapshot({
+          rangeLabel: 'Last 7 days',
+          completionRate: weekRate,
+          totalCompleted: weekCompletedTotal,
+          totalScheduled: weekScheduledTotal,
+          days: weeklyDays,
+        });
+
+        // Monthly Progress Widget (current calendar month, Mon..Sun grid)
+        const year = todayReferenceDate.getFullYear();
+        const month = todayReferenceDate.getMonth();
+        const firstDayOfMonth = new Date(year, month, 1, 12, 0, 0);
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
+        const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+        const numWeeks = totalCells / 7;
+        let monthCompletedTotal = 0;
+        let monthScheduledTotal = 0;
+        const monthWeeks = Array.from({ length: numWeeks }, (_, wIdx) =>
+          Array.from({ length: 7 }, (__, dIdx) => {
+            const dayNum = wIdx * 7 + dIdx - startOffset + 1;
+            if (dayNum < 1 || dayNum > daysInMonth) {
+              return { level: 0, isToday: false };
+            }
+            const mm = String(month + 1).padStart(2, '0');
+            const dd = String(dayNum).padStart(2, '0');
+            const dStr = `${year}-${mm}-${dd}`;
+            if (dStr > todayStr) {
+              return { level: 1, isToday: false };
+            }
+            const scheduledForDay = sortedActiveHabits.filter(h => isScheduledOnDate(h, dStr));
+            const doneForDay = scheduledForDay.filter(h => getHabitDayStatus(h, dStr, todayReferenceDate) === 'completed').length;
+            monthCompletedTotal += doneForDay;
+            monthScheduledTotal += scheduledForDay.length;
+            let level = 1;
+            if (scheduledForDay.length > 0 && doneForDay > 0) {
+              const ratio = doneForDay / scheduledForDay.length;
+              level = ratio >= 1 ? 4 : ratio >= 0.5 ? 3 : 2;
+            }
+            return { level, isToday: dStr === todayStr };
           })
         );
-      };
-
-      const leadHabit = sortedActiveHabits[0];
-      const leadDoneToday = leadHabit
-        ? getHabitDayStatus(leadHabit, todayStr, todayReferenceDate) === 'completed'
-        : false;
-
-      SmallHabitWidget.updateSnapshot({
-        habitName: leadHabit?.name ?? 'Add a habit',
-        description: leadHabit?.description ?? '',
-        color: leadHabit?.color ?? '#38BDF8',
-        completedToday: leadDoneToday,
-        rows: buildWidgetRows(leadHabit, 10),
-      });
-
-      MediumHabitWidget.updateSnapshot({
-        habitName: leadHabit?.name ?? 'Add a habit',
-        description: leadHabit?.description || leadHabit?.category || '',
-        color: leadHabit?.color ?? '#38BDF8',
-        completedToday: leadDoneToday,
-        rows: buildWidgetRows(leadHabit, 18),
-      });
-
-      const compactDays = Array.from({ length: 12 }, (_, idx) => addLocalDays(todayStr, idx - 11));
-      const DAY_2 = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-      CompactHabitListWidget.updateSnapshot({
-        dayLabels: compactDays.map(d => {
-          const parsed = parseLocalDate(d);
-          return parsed ? DAY_2[parsed.getDay()] : '';
-        }),
-        habits: sortedActiveHabits.slice(0, 3).map(h => ({
-          name: h.name,
-          color: h.color,
-          days: compactDays.map(d => getHabitDayStatus(h, d, todayReferenceDate) === 'completed'),
-        })),
-      });
+        const monthRate = monthScheduledTotal > 0 ? Math.round((monthCompletedTotal / monthScheduledTotal) * 100) : 0;
+        MonthlyProgressWidget.updateSnapshot({
+          monthLabel: firstDayOfMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+          completionRate: monthRate,
+          totalCompleted: monthCompletedTotal,
+          totalScheduled: monthScheduledTotal,
+          weeks: monthWeeks,
+        });
+      } catch {
+        // Ignore widget bridge errors on unsupported environments
+      }
     }, 350);
     return () => { clearTimeout(timer); };
-  }, [isLoadingData, completedToday, totalToday, scheduledTodayHabits, sortedActiveHabits, todayStr, todayReferenceDate]);
+  }, [isLoadingData, completedToday, totalToday, scheduledTodayHabits, sortedActiveHabits, todayStr, todayReferenceDate, widgetHabitIds]);
 
   return (
     <HabitContext.Provider
@@ -733,6 +840,8 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
         isLoadingData,
         exportDataJson,
         importHabitsJson,
+        widgetHabitIds,
+        setWidgetHabitId,
         isCelebrationVisible,
         triggerCelebration,
         dismissCelebration,
