@@ -281,14 +281,14 @@ export const ProfileScreen = () => {
             icon="lock-closed-outline"
             iconColor="#EC4899"
             label="Privacy Policy"
-            onPress={() => void handleOpenUrl(process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://shreymistry2022-lang.github.io/Daymark/privacy.html')}
+            onPress={() => void handleOpenUrl(process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://www.daymark-habittracker.online/privacy')}
             colors={colors}
           />
           <SettingsRow
             icon="shield-checkmark-outline"
             iconColor="#10B981"
             label="Terms of Service"
-            onPress={() => void handleOpenUrl(process.env.EXPO_PUBLIC_TERMS_URL || 'https://shreymistry2022-lang.github.io/Daymark/terms.html')}
+            onPress={() => void handleOpenUrl(process.env.EXPO_PUBLIC_TERMS_URL || 'https://www.daymark-habittracker.online/terms')}
             isLast
             colors={colors}
           />

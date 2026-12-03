@@ -415,11 +415,11 @@ export const PaywallModal = ({ visible, onClose }: Props) => {
             )}
           </TouchableOpacity>
           <View style={styles.legalRow}>
-            <TouchableOpacity onPress={() => void openLegal(process.env.EXPO_PUBLIC_TERMS_URL || 'https://shreymistry2022-lang.github.io/Daymark/terms.html')}>
+            <TouchableOpacity onPress={() => void openLegal(process.env.EXPO_PUBLIC_TERMS_URL || 'https://www.daymark-habittracker.online/terms')}>
               <Text style={[styles.legalText, { color: colors.mutedText }]}>Terms of Service</Text>
             </TouchableOpacity>
             <Text style={[styles.legalDot, { color: colors.mutedText }]}>·</Text>
-            <TouchableOpacity onPress={() => void openLegal(process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://shreymistry2022-lang.github.io/Daymark/privacy.html')}>
+            <TouchableOpacity onPress={() => void openLegal(process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://www.daymark-habittracker.online/privacy')}>
               <Text style={[styles.legalText, { color: colors.mutedText }]}>Privacy Policy</Text>
             </TouchableOpacity>
           </View>
