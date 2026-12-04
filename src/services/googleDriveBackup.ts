@@ -213,7 +213,8 @@ const uploadPayloadWithToken = async (
       interactive
     );
     if (!res.ok) {
-      throw new Error(`Google Drive update failed (${res.status}).`);
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Google Drive update failed (${res.status}): ${errText}`);
     }
     return;
   }
@@ -246,7 +247,8 @@ const uploadPayloadWithToken = async (
     interactive
   );
   if (!res.ok) {
-    throw new Error(`Google Drive upload failed (${res.status}).`);
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Google Drive upload failed (${res.status}): ${errText}`);
   }
 };
 
