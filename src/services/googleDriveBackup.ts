@@ -1,8 +1,8 @@
 // src/services/googleDriveBackup.ts
 // Google Drive AppDataFolder backup & restore using @react-native-google-signin/google-signin.
-import { NativeModules, Platform, TurboModuleRegistry } from 'react-native';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const BACKUP_FILE_NAME = 'daymark-backup.json';
@@ -22,18 +22,29 @@ export interface DriveBackupFileInfo {
   size?: string;
 }
 
-const isExpoGo = Constants.appOwnership === 'expo';
+const isExpoGo =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+  Constants.appOwnership === 'expo';
 
 let configured = false;
+let lastLoadError: string | null = null;
 
 const getGoogleSignin = () => {
-  if (Platform.OS === 'web' || isExpoGo) return null;
-  if (!TurboModuleRegistry.get('RNGoogleSignin') && !NativeModules?.RNGoogleSignin) return null;
+  if (Platform.OS === 'web' || isExpoGo) {
+    lastLoadError = isExpoGo ? 'Running inside Expo Go.' : 'Not supported on Web.';
+    return null;
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require('@react-native-google-signin/google-signin');
-    return mod?.GoogleSignin ?? null;
-  } catch {
+    if (mod?.GoogleSignin) {
+      lastLoadError = null;
+      return mod.GoogleSignin;
+    }
+    lastLoadError = 'GoogleSignin export not found.';
+    return null;
+  } catch (err: unknown) {
+    lastLoadError = err instanceof Error ? err.message : 'Native RNGoogleSignin module not found.';
     return null;
   }
 };
@@ -77,7 +88,9 @@ const getAccessToken = async (
 ): Promise<{ token: string; email: string | null }> => {
   const gs = ensureConfigured();
   if (!gs) {
-    throw new Error('Google Drive backup requires a development or production build (not available in Expo Go or Web).');
+    throw new Error(
+      `Google Drive backup requires a development or production build (${lastLoadError ?? 'not available in Expo Go or Web'}).`
+    );
   }
 
   if (Platform.OS === 'android') {
@@ -322,9 +335,9 @@ export const disconnectGoogleDrive = async (): Promise<GoogleDriveBackupState> =
 };
 
 export const maybeRunDailyGoogleDriveBackup = async (getPayload: () => string): Promise<void> => {
-  if (!isGoogleDriveSupported()) return;
   const state = await getGoogleDriveState();
   if (!state.enabled) return;
+  if (!isGoogleDriveSupported()) return;
 
   if (state.lastBackupAt) {
     const elapsed = Date.now() - new Date(state.lastBackupAt).getTime();
