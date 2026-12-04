@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -97,6 +100,25 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
   const [noteDate, setNoteDate] = useState(todayDateStr);
   const [noteText, setNoteText] = useState('');
   const [noteError, setNoteError] = useState('');
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [allNotesVisible, setAllNotesVisible] = useState(false);
+  const [noteDatePickerVisible, setNoteDatePickerVisible] = useState(false);
+  const [notePickerYear, setNotePickerYear] = useState(todayRef.getFullYear());
+  const [notePickerMonth, setNotePickerMonth] = useState(todayRef.getMonth());
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const showSub = Keyboard.addListener('keyboardDidShow', e => {
+      setKeyboardHeight(e.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (!habit) return;
@@ -137,9 +159,33 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
   }, [viewYear, viewMonth, preferences.weekStart]);
 
   const habitNotes = useMemo(
-    () => (habit ? entries.filter(e => e.habitId === habit.id) : []),
+    () => (habit ? [...entries.filter(e => e.habitId === habit.id)].sort((a, b) => b.date.localeCompare(a.date)) : []),
     [entries, habit],
   );
+
+  const notePickerRows = useMemo(() => {
+    const firstOfMonth = new Date(notePickerYear, notePickerMonth, 1);
+    const startOffset = (firstOfMonth.getDay() - preferences.weekStart + 7) % 7;
+    const daysInMonth = new Date(notePickerYear, notePickerMonth + 1, 0).getDate();
+    const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+    const cells: CalendarCell[] = [];
+    for (let idx = 0; idx < totalCells; idx++) {
+      const dayDelta = idx - startOffset;
+      const cellDate = new Date(notePickerYear, notePickerMonth, 1 + dayDelta);
+      cells.push({
+        dateStr: formatYmd(cellDate),
+        dayNum: cellDate.getDate(),
+        inCurrentMonth: cellDate.getMonth() === notePickerMonth && cellDate.getFullYear() === notePickerYear,
+      });
+    }
+
+    const rows: CalendarCell[][] = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      rows.push(cells.slice(i, i + 7));
+    }
+    return rows;
+  }, [notePickerYear, notePickerMonth, preferences.weekStart]);
 
   const notesByDate = useMemo(() => {
     const map = new Map<string, JournalEntry>();
@@ -167,12 +213,37 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
     setSelectedDate(todayDateStr);
   };
 
+  const formatNoteDateLabel = (dateStr: string) => {
+    const yesterdayStr = addLocalDays(todayDateStr, -1);
+    const parsed = parseLocalDate(dateStr);
+    const formatted = parsed
+      ? parsed.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+      : dateStr;
+    if (dateStr === todayDateStr) return `${formatted} · Today`;
+    if (dateStr === yesterdayStr) return `${formatted} · Yesterday`;
+    return formatted;
+  };
+
   const openNoteEditor = (targetDate: string, existing?: JournalEntry) => {
-    setEditingNote(existing ?? null);
+    const matched = existing ?? notesByDate.get(targetDate);
+    setEditingNote(matched ?? null);
     setNoteDate(targetDate);
-    setNoteText(existing?.text ?? '');
+    setNoteText(matched?.text ?? '');
     setNoteError('');
+    const parsed = parseLocalDate(targetDate) ?? todayRef;
+    setNotePickerYear(parsed.getFullYear());
+    setNotePickerMonth(parsed.getMonth());
+    setNoteDatePickerVisible(false);
     setNoteModalVisible(true);
+  };
+
+  const selectNoteDate = (targetDate: string) => {
+    const matched = notesByDate.get(targetDate);
+    setEditingNote(matched ?? null);
+    setNoteDate(targetDate);
+    setNoteText(matched?.text ?? '');
+    setNoteError('');
+    setNoteDatePickerVisible(false);
   };
 
   const handleSaveNote = () => {
@@ -469,6 +540,14 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
               </View>
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel="View all habit notes"
+                onPress={() => setAllNotesVisible(true)}
+                style={[styles.allNotesBtn, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}
+              >
+                <Text style={[styles.allNotesBtnText, { color: colors.primaryText }]}>All Notes</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
                 accessibilityLabel="Add habit note"
                 onPress={() => openNoteEditor(selectedDate, notesByDate.get(selectedDate))}
                 style={[styles.noteAddCircle, { backgroundColor: `${habit.color}24` }]}
@@ -580,13 +659,28 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
           visible={noteModalVisible}
           transparent
           animationType="slide"
-          onRequestClose={() => setNoteModalVisible(false)}
+          statusBarTranslucent
+          onRequestClose={() => {
+            if (noteDatePickerVisible) {
+              setNoteDatePickerVisible(false);
+            } else {
+              setNoteModalVisible(false);
+            }
+          }}
         >
-          <View style={styles.noteBackdrop}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={styles.noteBackdrop}
+          >
             <View
               style={[
                 styles.noteSheet,
-                { backgroundColor: colors.card, borderColor: colors.border, paddingBottom: insets.bottom + spacing.md },
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                  paddingBottom: insets.bottom + spacing.md,
+                  marginBottom: Platform.OS === 'android' ? keyboardHeight : 0,
+                },
               ]}
             >
               <View style={styles.noteSheetHandleRow}>
@@ -600,9 +694,14 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
                 >
                   <Ionicons name="close" size={18} color={colors.primaryText} />
                 </TouchableOpacity>
-                <Text style={[styles.noteSheetTitle, { color: colors.primaryText }]}>
-                  {editingNote ? 'Edit Note' : 'Day Note'} · {noteDate}
-                </Text>
+                <View style={styles.noteHeaderCenter}>
+                  <Text style={[styles.noteSheetTitle, { color: colors.primaryText }]} numberOfLines={1}>
+                    {habit.name}
+                  </Text>
+                  <Text style={[styles.noteSheetDateSub, { color: colors.secondaryText }]}>
+                    {formatNoteDateLabel(noteDate)}
+                  </Text>
+                </View>
                 {editingNote ? (
                   <TouchableOpacity
                     accessibilityLabel="Delete note"
@@ -616,29 +715,220 @@ export const HabitDetailModal: React.FC<HabitDetailModalProps> = ({
                 )}
               </View>
 
-              <TextInput
-                accessibilityLabel="Habit note text"
-                value={noteText}
-                onChangeText={setNoteText}
-                multiline
-                maxLength={5000}
-                textAlignVertical="top"
-                placeholder="What went well? What got in the way?"
-                placeholderTextColor={colors.mutedText}
-                style={[
-                  styles.noteInput,
-                  { color: colors.primaryText, backgroundColor: colors.secondaryBackground, borderColor: colors.border },
-                ]}
-              />
-              {!!noteError && <Text style={[styles.noteErrorText, { color: colors.error }]}>{noteError}</Text>}
+              {noteDatePickerVisible ? (
+                <View style={[styles.noteCalendarBox, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}>
+                  <View style={styles.noteCalendarNav}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        const prev = new Date(notePickerYear, notePickerMonth - 1, 1);
+                        setNotePickerYear(prev.getFullYear());
+                        setNotePickerMonth(prev.getMonth());
+                      }}
+                      style={[styles.circleBtnSmall, { backgroundColor: colors.card, borderColor: colors.border }]}
+                    >
+                      <Ionicons name="chevron-back" size={16} color={colors.primaryText} />
+                    </TouchableOpacity>
+                    <Text style={[styles.noteCalendarMonthTitle, { color: colors.primaryText }]}>
+                      {new Date(notePickerYear, notePickerMonth, 1).toLocaleDateString(undefined, {
+                        month: 'long',
+                        year: 'numeric',
+                      })}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => {
+                        const next = new Date(notePickerYear, notePickerMonth + 1, 1);
+                        setNotePickerYear(next.getFullYear());
+                        setNotePickerMonth(next.getMonth());
+                      }}
+                      style={[styles.circleBtnSmall, { backgroundColor: colors.card, borderColor: colors.border }]}
+                    >
+                      <Ionicons name="chevron-forward" size={16} color={colors.primaryText} />
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.weekdayHeaderRow}>
+                    {weekdayHeaders.map(day => (
+                      <Text key={`np_${day}`} style={[styles.weekdayHeaderText, { color: colors.mutedText }]}>
+                        {day}
+                      </Text>
+                    ))}
+                  </View>
+                  {notePickerRows.map((row, rIdx) => (
+                    <View key={`npr_${rIdx}`} style={styles.notePickerRow}>
+                      {row.map(cell => {
+                        const isFuture = cell.dateStr > todayDateStr;
+                        const isChosen = cell.dateStr === noteDate;
+                        const hasNoteForCell = notesByDate.has(cell.dateStr);
+                        return (
+                          <TouchableOpacity
+                            key={cell.dateStr}
+                            disabled={!cell.inCurrentMonth || isFuture}
+                            onPress={() => selectNoteDate(cell.dateStr)}
+                            style={[
+                              styles.notePickerCell,
+                              isChosen && { backgroundColor: habit.color },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.notePickerCellText,
+                                {
+                                  color: !cell.inCurrentMonth
+                                    ? 'transparent'
+                                    : isChosen
+                                      ? '#FFFFFF'
+                                      : isFuture
+                                        ? colors.mutedText
+                                        : colors.primaryText,
+                                  fontWeight: isChosen ? '700' : '500',
+                                },
+                              ]}
+                            >
+                              {cell.inCurrentMonth ? cell.dayNum : ''}
+                            </Text>
+                            {cell.inCurrentMonth && hasNoteForCell && (
+                              <View
+                                style={[
+                                  styles.noteDotIndicator,
+                                  { backgroundColor: isChosen ? '#FFFFFF' : habit.color },
+                                ]}
+                              />
+                            )}
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <>
+                  <TextInput
+                    accessibilityLabel="Habit note text"
+                    value={noteText}
+                    onChangeText={setNoteText}
+                    multiline
+                    maxLength={5000}
+                    textAlignVertical="top"
+                    placeholder="What went well? What got in the way?"
+                    placeholderTextColor={colors.mutedText}
+                    style={[
+                      styles.noteInput,
+                      { color: colors.primaryText, backgroundColor: colors.secondaryBackground, borderColor: colors.border },
+                    ]}
+                  />
+                  {!!noteError && <Text style={[styles.noteErrorText, { color: colors.error }]}>{noteError}</Text>}
+                  <View style={styles.noteActionsRow}>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel="Pick note date"
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        setNoteDatePickerVisible(true);
+                      }}
+                      style={[styles.noteCalendarBtn, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}
+                    >
+                      <Ionicons name="calendar-outline" size={20} color={colors.primaryText} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      onPress={handleSaveNote}
+                      style={[styles.noteSaveBtn, { backgroundColor: habit.color }]}
+                    >
+                      <Text style={styles.noteSaveBtnText}>Save Note</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
+            </View>
+          </KeyboardAvoidingView>
+        </Modal>
+
+        {/* All Notes Modal for this Habit */}
+        <Modal
+          visible={allNotesVisible}
+          animationType="slide"
+          presentationStyle="fullScreen"
+          onRequestClose={() => setAllNotesVisible(false)}
+        >
+          <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+            <View style={styles.topBar}>
               <TouchableOpacity
                 accessibilityRole="button"
-                onPress={handleSaveNote}
-                style={[styles.noteSaveBtn, { backgroundColor: habit.color }]}
+                accessibilityLabel="Back from All Notes"
+                onPress={() => setAllNotesVisible(false)}
+                style={[styles.circleBtn, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}
               >
-                <Text style={styles.noteSaveBtnText}>Save Note</Text>
+                <Ionicons name="chevron-back" size={20} color={colors.primaryText} />
+              </TouchableOpacity>
+              <View style={styles.allNotesHeaderCenter}>
+                <View style={[styles.habitIconSmall, { backgroundColor: `${habit.color}20` }]}>
+                  <Ionicons name={habit.icon} size={18} color={habit.color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.allNotesTitle, { color: colors.primaryText }]}>Notes</Text>
+                  <Text style={[styles.allNotesSubtitle, { color: colors.secondaryText }]} numberOfLines={1}>
+                    {habit.name}
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Add new habit note"
+                onPress={() => openNoteEditor(selectedDate, notesByDate.get(selectedDate))}
+                style={[styles.circleBtn, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}
+              >
+                <Ionicons name="add" size={22} color={colors.primaryText} />
               </TouchableOpacity>
             </View>
+
+            <ScrollView
+              contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 36 }]}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <HabitDotGrid
+                  habit={habit}
+                  todayDateStr={todayDateStr}
+                  isDark={isDark}
+                  mutedTextColor={colors.mutedText}
+                  weeks={53}
+                  dotSize={11}
+                  dotGap={3}
+                  showMonthLabels
+                />
+              </View>
+
+              {habitNotes.length === 0 ? (
+                <View style={[styles.card, styles.allNotesEmptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Ionicons name="document-text-outline" size={28} color={colors.mutedText} />
+                  <Text style={[styles.allNotesEmptyTitle, { color: colors.primaryText }]}>No notes yet</Text>
+                  <Text style={[styles.allNotesEmptySub, { color: colors.secondaryText }]}>
+                    Tap + above to add a note for any date.
+                  </Text>
+                </View>
+              ) : (
+                habitNotes.map(entry => (
+                  <TouchableOpacity
+                    key={entry.id}
+                    activeOpacity={0.8}
+                    onPress={() => openNoteEditor(entry.date, entry)}
+                    style={[styles.allNoteCard, { backgroundColor: colors.card, borderColor: `${habit.color}55` }]}
+                  >
+                    <View style={styles.allNoteCardHeader}>
+                      <View style={styles.allNoteDateRow}>
+                        <View style={[styles.allNoteDot, { backgroundColor: habit.color }]} />
+                        <Text style={[styles.allNoteDateText, { color: colors.primaryText }]}>
+                          {formatNoteDateLabel(entry.date)}
+                        </Text>
+                      </View>
+                      <View style={[styles.allNoteEditCircle, { backgroundColor: `${habit.color}20` }]}>
+                        <Ionicons name="pencil-outline" size={14} color={habit.color} />
+                      </View>
+                    </View>
+                    <Text style={[styles.allNoteBody, { color: colors.primaryText }]}>{entry.text}</Text>
+                  </TouchableOpacity>
+                ))
+              )}
+            </ScrollView>
           </View>
         </Modal>
 
@@ -810,6 +1100,14 @@ const styles = StyleSheet.create({
   },
   notesTitle: { fontSize: 15, fontWeight: '700' },
   notesSubtitle: { fontSize: 12, marginTop: 2 },
+  allNotesBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    marginRight: 8,
+  },
+  allNotesBtnText: { fontSize: 12, fontWeight: '700' },
   noteAddCircle: {
     width: 36,
     height: 36,
@@ -873,21 +1171,102 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   noteHeaderSpacer: { width: 36, height: 36 },
+  noteHeaderCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   noteSheetTitle: { fontSize: 16, fontWeight: '700' },
+  noteSheetDateSub: { fontSize: 12, marginTop: 2 },
+  noteCalendarBox: {
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    marginBottom: 8,
+  },
+  noteCalendarNav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  noteCalendarMonthTitle: { fontSize: 14, fontWeight: '700' },
+  notePickerRow: { flexDirection: 'row', gap: 4, marginTop: 4 },
+  notePickerCell: {
+    flex: 1,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notePickerCellText: { fontSize: 13 },
+  noteDotIndicator: { width: 4, height: 4, borderRadius: 2, marginTop: 2 },
   noteInput: {
     borderWidth: 1,
     borderRadius: radii.md,
     padding: spacing.md,
-    minHeight: 130,
+    minHeight: 110,
+    maxHeight: 170,
     fontSize: 14,
   },
   noteErrorText: { fontSize: 12, marginTop: 8 },
+  noteActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 14,
+  },
+  noteCalendarBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   noteSaveBtn: {
+    flex: 1,
     height: 48,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 14,
   },
   noteSaveBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  allNotesHeaderCenter: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+  },
+  habitIconSmall: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  allNotesTitle: { fontSize: 17, fontWeight: '700' },
+  allNotesSubtitle: { fontSize: 12 },
+  allNotesEmptyCard: { alignItems: 'center', paddingVertical: 28, gap: 6 },
+  allNotesEmptyTitle: { fontSize: 15, fontWeight: '700', marginTop: 4 },
+  allNotesEmptySub: { fontSize: 13 },
+  allNoteCard: {
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    gap: 8,
+  },
+  allNoteCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  allNoteDateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+  allNoteDot: { width: 8, height: 8, borderRadius: 4 },
+  allNoteDateText: { fontSize: 13, fontWeight: '700' },
+  allNoteEditCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  allNoteBody: { fontSize: 14, lineHeight: 20 },
 });
