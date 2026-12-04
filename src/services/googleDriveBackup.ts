@@ -1,6 +1,6 @@
 // src/services/googleDriveBackup.ts
 // Google Drive AppDataFolder backup & restore using @react-native-google-signin/google-signin.
-import { Platform } from 'react-native';
+import { NativeModules, Platform, TurboModuleRegistry } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 
@@ -32,6 +32,10 @@ let lastLoadError: string | null = null;
 const getGoogleSignin = () => {
   if (Platform.OS === 'web' || isExpoGo) {
     lastLoadError = isExpoGo ? 'Running inside Expo Go.' : 'Not supported on Web.';
+    return null;
+  }
+  if (!TurboModuleRegistry.get('RNGoogleSignin') && !NativeModules?.RNGoogleSignin) {
+    lastLoadError = 'This app binary does not include RNGoogleSignin. Please install the latest build.';
     return null;
   }
   try {
