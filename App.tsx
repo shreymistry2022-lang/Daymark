@@ -37,13 +37,14 @@ const queryClient = new QueryClient();
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  errorMessage: string;
 }
 
 class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false };
+  state: ErrorBoundaryState = { hasError: false, errorMessage: '' };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, errorMessage: error?.message ?? '' };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -51,7 +52,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
   }
 
   private handleRecover = () => {
-    this.setState({ hasError: false });
+    this.setState({ hasError: false, errorMessage: '' });
     if (!__DEV__ && Updates.isEnabled) {
       void Updates.reloadAsync().catch(() => {});
     }
@@ -66,6 +67,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
           </Text>
           <Text style={{ color: '#9CA3AF', fontSize: 14, textAlign: 'center', marginBottom: 20 }}>
             Daymark hit an unexpected display error. Tap below to reload cleanly.
+            {this.state.errorMessage ? `\n(${this.state.errorMessage})` : ''}
           </Text>
           <TouchableOpacity
             onPress={this.handleRecover}
@@ -229,32 +231,32 @@ function RootNavigator() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <DeviceIdentityProvider>
-        <SubscriptionProvider>
-          <PreferencesProvider>
-            <ThemeProvider>
-              <HabitProvider>
-                <RoutinesProvider>
-                  <GoalsProvider>
-                    <JournalProvider>
-                      <AchievementsProvider>
-                        <ReportsProvider>
-                          <QueryClientProvider client={queryClient}>
-                            <AppErrorBoundary>
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+        <DeviceIdentityProvider>
+          <SubscriptionProvider>
+            <PreferencesProvider>
+              <ThemeProvider>
+                <HabitProvider>
+                  <RoutinesProvider>
+                    <GoalsProvider>
+                      <JournalProvider>
+                        <AchievementsProvider>
+                          <ReportsProvider>
+                            <QueryClientProvider client={queryClient}>
                               <RootNavigator />
-                            </AppErrorBoundary>
-                          </QueryClientProvider>
-                        </ReportsProvider>
-                      </AchievementsProvider>
-                    </JournalProvider>
-                  </GoalsProvider>
-                </RoutinesProvider>
-              </HabitProvider>
-            </ThemeProvider>
-          </PreferencesProvider>
-        </SubscriptionProvider>
-      </DeviceIdentityProvider>
-    </SafeAreaProvider>
+                            </QueryClientProvider>
+                          </ReportsProvider>
+                        </AchievementsProvider>
+                      </JournalProvider>
+                    </GoalsProvider>
+                  </RoutinesProvider>
+                </HabitProvider>
+              </ThemeProvider>
+            </PreferencesProvider>
+          </SubscriptionProvider>
+        </DeviceIdentityProvider>
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   );
 }
