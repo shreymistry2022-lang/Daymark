@@ -829,6 +829,27 @@ export interface PendingHabitsOptions {
   timezone?: string;
 }
 
+const cancelExistingPendingSummaryAsync = async (): Promise<void> => {
+  if (Platform.OS === 'web') {
+    activeWebReminders.delete('pending_habits_summary');
+    return;
+  }
+  try {
+    const allScheduled = await Notifications.getAllScheduledNotificationsAsync();
+    for (const item of allScheduled) {
+      if (item.content?.data?.type === 'pending_habits_summary') {
+        await Notifications.cancelScheduledNotificationAsync(item.identifier).catch(() => {});
+      }
+    }
+    const stored = await AsyncStorage.getItem(PENDING_HABITS_STORAGE_KEY);
+    if (stored) {
+      const oldIds: string[] = JSON.parse(stored);
+      await Promise.all(oldIds.map(id => Notifications.cancelScheduledNotificationAsync(id).catch(() => {})));
+      await AsyncStorage.setItem(PENDING_HABITS_STORAGE_KEY, JSON.stringify([]));
+    }
+  } catch { /* ignore */ }
+};
+
 /**
  * Automatically schedules a smart daily reminder of pending habits with motivational encouragement.
  * Refreshes smoothly whenever habits are completed or modified.
@@ -837,17 +858,9 @@ export const schedulePendingHabitsReminderAsync = async (
   habits: LocalReminderOwner[],
   options: PendingHabitsOptions = {}
 ): Promise<string | null> => {
+  await cancelExistingPendingSummaryAsync();
+
   if (options.notificationsEnabled === false) {
-    if (Platform.OS !== 'web') {
-      try {
-        const stored = await AsyncStorage.getItem(PENDING_HABITS_STORAGE_KEY);
-        if (stored) {
-          const oldIds: string[] = JSON.parse(stored);
-          await Promise.all(oldIds.map(id => Notifications.cancelScheduledNotificationAsync(id).catch(() => {})));
-          await AsyncStorage.setItem(PENDING_HABITS_STORAGE_KEY, JSON.stringify([]));
-        }
-      } catch { /* ignore */ }
-    }
     return null;
   }
 
@@ -868,24 +881,31 @@ export const schedulePendingHabitsReminderAsync = async (
     return !Array.isArray(dates) || !dates.includes(today);
   });
 
+  // Never schedule a repeating "All habits done today" notification for future days
+  if (pendingHabits.length === 0) {
+    return null;
+  }
+
   const checkHour = options.hour ?? 19; // Default 7:00 PM evening check-in
   const checkMinute = options.minute ?? 0;
 
-  let title = '';
-  let body = '';
-
-  if (pendingHabits.length > 0) {
-    const pendingNames = pendingHabits.slice(0, 3).map(h => h.name.trim()).join(', ');
-    const moreCount = pendingHabits.length > 3 ? ` +${pendingHabits.length - 3} more` : '';
-    title = `${pendingHabits.length} habit${pendingHabits.length > 1 ? 's' : ''} left today`;
-    body = `${pendingNames}${moreCount}`;
-  } else {
-    title = 'All habits done today';
-    body = `Completed all ${activeTodayHabits.length} habits.`;
+  const now = new Date();
+  const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), checkHour, checkMinute, 0, 0);
+  const isForTomorrow = targetDate.getTime() <= now.getTime();
+  if (isForTomorrow) {
+    targetDate.setDate(targetDate.getDate() + 1);
   }
 
+  const pendingNames = pendingHabits.slice(0, 3).map(h => h.name.trim()).join(', ');
+  const moreCount = pendingHabits.length > 3 ? ` +${pendingHabits.length - 3} more` : '';
+  const title = isForTomorrow
+    ? 'Daily habit check-in'
+    : `${pendingHabits.length} habit${pendingHabits.length > 1 ? 's' : ''} left today`;
+  const body = isForTomorrow
+    ? 'Open Daymark to check off your habits for today.'
+    : `${pendingNames}${moreCount}`;
+
   if (Platform.OS === 'web') {
-    activeWebReminders.delete('pending_habits_summary');
     activeWebReminders.set('pending_habits_summary', {
       ownerId: 'pending_habits_summary',
       ownerName: title,
@@ -900,28 +920,13 @@ export const schedulePendingHabitsReminderAsync = async (
     return 'web_pending_summary';
   }
 
-  try {
-    const allScheduled = await Notifications.getAllScheduledNotificationsAsync();
-    for (const item of allScheduled) {
-      if (item.content?.data?.type === 'pending_habits_summary') {
-        await Notifications.cancelScheduledNotificationAsync(item.identifier).catch(() => {});
-      }
-    }
-    const stored = await AsyncStorage.getItem(PENDING_HABITS_STORAGE_KEY);
-    if (stored) {
-      const oldIds: string[] = JSON.parse(stored);
-      await Promise.all(oldIds.map(id => Notifications.cancelScheduledNotificationAsync(id).catch(() => {})));
-    }
-  } catch { /* ignore */ }
-
   const permStatus = await checkNotificationPermissionStatus();
   if (!permStatus.granted) return null;
 
   try {
     const triggerInput: any = {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour: checkHour,
-      minute: checkMinute,
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: targetDate,
       channelId: 'habit-reminders',
     };
     if (Platform.OS === 'android') {

@@ -157,6 +157,7 @@ describe('schedulePendingHabitsReminderAsync & motivational engine', () => {
   });
 
   it('schedules pending habits reminder with incomplete habit names and motivational message', async () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 10, 19, 10, 0, 0));
     (Notifications.getAllScheduledNotificationsAsync as jest.Mock).mockResolvedValueOnce([]);
     const scheduledId = await schedulePendingHabitsReminderAsync(
       [
@@ -166,6 +167,7 @@ describe('schedulePendingHabitsReminderAsync & motivational engine', () => {
       ],
       { todayDateStr: '2026-11-19', hour: 19, minute: 0 }
     );
+    jest.useRealTimers();
 
     expect(scheduledId).toBe('test-notification-id');
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
@@ -176,6 +178,24 @@ describe('schedulePendingHabitsReminderAsync & motivational engine', () => {
         }),
       })
     );
+  });
+
+  it('cancels summary reminder and does not schedule "All habits done today" when 0 pending', async () => {
+    (Notifications.getAllScheduledNotificationsAsync as jest.Mock).mockResolvedValueOnce([
+      { identifier: 'old-summary', content: { data: { type: 'pending_habits_summary' } } },
+    ]);
+    (Notifications.scheduleNotificationAsync as jest.Mock).mockClear();
+
+    const scheduledId = await schedulePendingHabitsReminderAsync(
+      [
+        { id: 'h1', name: 'Drink Water', completedDates: ['2026-11-19'] } as any,
+      ],
+      { todayDateStr: '2026-11-19', hour: 19, minute: 0 }
+    );
+
+    expect(scheduledId).toBeNull();
+    expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('old-summary');
+    expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
   });
 });
 
