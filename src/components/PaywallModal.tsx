@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Purchases, { PurchasesPackage } from 'react-native-purchases';
 import { useSubscription } from '../services/SubscriptionProvider';
 import { SUBSCRIPTIONS_ENABLED } from '../services/subscriptionEntitlements';
+import { trackEvent } from '../services/analyticsService';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing } from '../theme/tokens';
 
@@ -96,6 +97,12 @@ export const PaywallModal = ({ visible, onClose }: Props) => {
   const { isPro, entitlement, isConfigured, canPurchase, isLoading, packages, purchase, restore } = useSubscription();
   const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly' | 'lifetime'>('annual');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (visible) {
+      trackEvent('paywall_viewed', { is_pro: isPro });
+    }
+  }, [visible, isPro]);
 
   const monthly = useMemo(() => findPackage(packages, 'monthly'), [packages]);
   const annual = useMemo(() => findPackage(packages, 'annual'), [packages]);

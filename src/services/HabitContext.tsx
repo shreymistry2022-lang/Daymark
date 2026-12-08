@@ -18,6 +18,7 @@ import WeeklyProgressWidget from '../widgets/WeeklyProgressWidget';
 import MonthlyProgressWidget from '../widgets/MonthlyProgressWidget';
 import { useDeviceIdentity } from './DeviceIdentityProvider';
 import { maybeRunDailyGoogleDriveBackup } from './googleDriveBackup';
+import { trackEvent } from './analyticsService';
 
 export interface Habit {
   id: string;
@@ -340,6 +341,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     const next = habitsRef.current.map(habit => habit.id === id ? updatedHabit : habit);
     habitsRef.current = next;
     setHabits(next);
+    trackEvent('habit_checkin', { completed: !completed, is_today: dateStr === todayStr });
     if (dateStr === todayStr && !completed) {
       const scheduledToday = next.filter(habit => !habit.archivedAt && isScheduledOnDate(habit, todayStr));
       if (scheduledToday.length > 0 && scheduledToday.every(habit => getHabitDayStatus(habit, todayStr, todayReferenceDate) === 'completed')) {

@@ -25,6 +25,7 @@ import {
 } from './src/services/localReminders';
 import { checkForAppUpdates } from './src/services/updateService';
 import { maybeRunDailyGoogleDriveBackup } from './src/services/googleDriveBackup';
+import { setAnalyticsDistinctId, trackAppClose, trackAppOpen } from './src/services/analyticsService';
 import { SubscriptionProvider } from './src/services/SubscriptionProvider';
 import { RoutinesProvider } from './src/services/RoutinesContext';
 import { GoalsProvider } from './src/services/GoalsContext';
@@ -112,6 +113,22 @@ function RootNavigator() {
   }, []);
 
   const handledNotificationIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!isIdentityReady) return;
+    setAnalyticsDistinctId(deviceOwnerId);
+    trackAppOpen('launch');
+    let lastState = AppState.currentState;
+    const sub = AppState.addEventListener('change', nextState => {
+      if (lastState !== 'active' && nextState === 'active') {
+        trackAppOpen('foreground');
+      } else if (lastState === 'active' && (nextState === 'background' || nextState === 'inactive')) {
+        trackAppClose();
+      }
+      lastState = nextState;
+    });
+    return () => sub.remove();
+  }, [isIdentityReady, deviceOwnerId]);
 
   useEffect(() => {
     if (isLoadingData) return;
