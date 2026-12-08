@@ -8,6 +8,7 @@ import { replaceLocalReminders } from './localReminders';
 import { useHabits } from './HabitContext';
 import { usePreferences } from './PreferencesContext';
 import { useDeviceIdentity } from './DeviceIdentityProvider';
+import { trackEvent } from './analyticsService';
 import { createUuid } from './localHelpers';
 
 const LEGACY_STORAGE_KEY = '@daymark_routines_v1';
@@ -195,6 +196,7 @@ export const RoutinesProvider = ({ children }: { children: ReactNode }) => {
     const existingLog = routine.logs.find(log => log.date === date);
     const now = new Date().toISOString();
     const log: RoutineLog = { date, completedAt: existingLog?.completedAt ? null : now, updatedAt: now };
+    trackEvent('routine_completed', { completed: Boolean(log.completedAt) });
     const logs = [...routine.logs.filter(item => item.date !== date), log];
     const changed = { ...routine, logs, updatedAt: new Date().toISOString() };
     persistAndSync(routines.map(item => item.id === id ? changed : item), changed);

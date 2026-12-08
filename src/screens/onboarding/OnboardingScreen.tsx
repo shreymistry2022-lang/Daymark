@@ -20,6 +20,7 @@ import { useSubscription } from '../../services/SubscriptionProvider';
 import { FREE_ACTIVE_HABIT_LIMIT, SUBSCRIPTIONS_ENABLED } from '../../services/subscriptionEntitlements';
 import { AppAlert } from '../../components/AppDialog';
 import { ensureLocalReminderPermission, parseTimeString } from '../../services/localReminders';
+import { trackEvent } from '../../services/analyticsService';
 import * as Haptics from 'expo-haptics';
 
 interface OnboardingScreenProps {
@@ -123,6 +124,7 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
     fadeAnim.setValue(0);
     slideAnim.setValue(16);
     setCurrentStep(newStep);
+    trackEvent('onboarding_step_viewed', { step: newStep });
     Animated.parallel([
       Animated.timing(fadeAnim, { toValue: 1, duration: 220, useNativeDriver: true }),
       Animated.timing(slideAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
@@ -219,6 +221,7 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
     if (preferences.hapticsEnabled) {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => { });
     }
+    trackEvent('onboarding_completed', { starter_count: selectedHabits.length });
     await commitStarterData();
     onComplete();
   };
@@ -263,7 +266,10 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
             accessibilityRole="button"
             accessibilityLabel="Skip onboarding"
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            onPress={() => changeStep(totalSteps)}
+            onPress={() => {
+              trackEvent('onboarding_skipped', { from_step: currentStep });
+              changeStep(totalSteps);
+            }}
             style={styles.skipBtn}
           >
             <Text style={styles.skipText}>Skip</Text>

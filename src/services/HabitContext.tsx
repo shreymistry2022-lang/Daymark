@@ -354,7 +354,10 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
   const addHabit = (newHabit: Omit<Habit, 'id' | 'streak' | 'completedDates'>) => {
     const activeHabitsList = habitsRef.current;
     const activeCount = activeHabitsList.filter(habit => !habit.archivedAt).length;
-    if (!canCreateHabit(activeCount, isPro)) return { error: `Free plans can have up to ${FREE_ACTIVE_HABIT_LIMIT} active habits. Archive one or upgrade to Pro.` };
+    if (!canCreateHabit(activeCount, isPro)) {
+      trackEvent('free_limit_reached', { active_count: activeCount });
+      return { error: `Free plans can have up to ${FREE_ACTIVE_HABIT_LIMIT} active habits. Archive one or upgrade to Pro.` };
+    }
     const createdAt = todayStr;
     const habitId = `${deviceOwnerIdRef.current}_h_${Date.now()}`;
     const created: Habit = {
@@ -379,6 +382,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     };
     const updated = [created, ...activeHabitsList];
     saveAndUpdateReminders(updated, created);
+    trackEvent('habit_created', { habit_kind: created.habitKind ?? 'positive', tracking_method: created.trackingMethod ?? 'yes_no' });
     void schedulePendingHabitsReminderAsync(updated, {
       notificationsEnabled: preferences.notifications.daily,
       soundEnabled: preferences.soundEnabled,
@@ -483,6 +487,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     if (!habit) return;
     const archived = { ...habit, archivedAt: new Date().toISOString() };
     saveAndUpdateReminders(habits.map(item => item.id === id ? archived : item), archived);
+    trackEvent('habit_archived');
   };
 
   const restoreHabit = (id: string) => {
@@ -562,6 +567,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
 
     const updated = habitsRef.current.filter(habit => habit.id !== id);
     void saveHabits(updated);
+    trackEvent('habit_deleted');
     void cleanupDuplicateNotificationsAsync(updated);
     void schedulePendingHabitsReminderAsync(updated, {
       notificationsEnabled: preferences.notifications.daily,
@@ -670,6 +676,7 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
   const totalCompletions = activeHabits.reduce((acc, habit) => acc + habit.completedDates.length, 0);
 
   const setWidgetHabitId = useCallback((slot: 'small' | 'medium', habitId: string | null) => {
+    trackEvent('widget_configured', { slot });
     setWidgetHabitIds(prev => {
       const next = { ...prev, [slot]: habitId };
       void AsyncStorage.setItem(STORAGE_KEYS.WIDGET_HABITS, JSON.stringify(next)).catch(() => {});

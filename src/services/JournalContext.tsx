@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useHabits } from './HabitContext';
 import { validateJournalEntry } from '../domain/journalEngine';
 import { useDeviceIdentity } from './DeviceIdentityProvider';
+import { trackEvent } from './analyticsService';
 
 export interface JournalEntry { id: string; habitId: string | null; date: string; text: string; createdAt: string; updatedAt: string }
 interface JournalValue { entries: JournalEntry[]; isLoading: boolean; error: string | null; saveEntry: (value: Pick<JournalEntry, 'id' | 'habitId' | 'date' | 'text'>) => { error?: string }; deleteEntry: (id: string) => void }
@@ -77,6 +78,7 @@ export const JournalProvider = ({ children }: { children: ReactNode }) => {
     const next = [entry, ...entries.filter(item => item.id !== entry.id)];
     setError(null);
     void persist(next);
+    trackEvent('note_saved', { is_edit: Boolean(previous), has_habit: Boolean(value.habitId) });
     return {};
   };
 

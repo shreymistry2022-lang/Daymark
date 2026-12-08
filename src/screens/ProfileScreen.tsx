@@ -25,6 +25,7 @@ import { PaywallModal } from '../components/PaywallModal';
 import { FeedbackModal } from '../components/FeedbackModal';
 import { BackupRestoreModal } from '../components/BackupRestoreModal';
 import { WidgetSettingsModal } from '../components/WidgetSettingsModal';
+import { trackEvent } from '../services/analyticsService';
 import { MinimalModalHeader } from '../components/MinimalModalHeader';
 import { checkForAppUpdates, getUpdateInfo } from '../services/updateService';
 import { RoutinesScreen } from './RoutinesScreen';
@@ -132,6 +133,7 @@ export const ProfileScreen = () => {
         if (!(await Sharing.isAvailableAsync())) { AppAlert.alert('Sharing unavailable', `The export file was created at ${file.uri}.`); return; }
         await Sharing.shareAsync(file.uri, { mimeType: format === 'json' ? 'application/json' : 'text/csv', dialogTitle: `Export Daymark ${format.toUpperCase()}` });
       }
+      trackEvent('data_exported', { format });
     } catch (error) {
       console.warn('Could not create data export:', error);
       AppAlert.alert('Export failed', 'Daymark could not create or share the export. Check available storage and try again.');
@@ -239,7 +241,7 @@ export const ProfileScreen = () => {
           <SettingsRow icon="flag-outline" iconColor="#38BDF8" label="Goals" onPress={() => setGoalsVisible(true)} colors={colors} />
           <SettingsRow icon="book-outline" iconColor="#EC4899" label="Journal" onPress={() => setJournalVisible(true)} colors={colors} />
           <SettingsRow icon="ribbon-outline" iconColor="#A78BFA" label="Achievements" onPress={() => setAchievementsVisible(true)} colors={colors} />
-          <SettingsRow icon="document-text-outline" iconColor="#10B981" label="Reports" onPress={() => setReportsVisible(true)} colors={colors} />
+          <SettingsRow icon="document-text-outline" iconColor="#10B981" label="Reports" onPress={() => { trackEvent('report_viewed'); setReportsVisible(true); }} colors={colors} />
           <SettingsRow icon="apps-outline" iconColor="#38BDF8" label="Home Screen Widgets" onPress={() => setWidgetsVisible(true)} colors={colors} />
           <SettingsRow icon="search-outline" iconColor="#94A3B8" label="Search Everything" onPress={() => setSearchVisible(true)} isLast colors={colors} />
         </View>

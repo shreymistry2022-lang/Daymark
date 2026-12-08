@@ -150,10 +150,14 @@ export const PaywallModal = ({ visible, onClose }: Props) => {
       return;
     }
     setBusy(true);
+    trackEvent('purchase_started', { plan: selectedPlan });
     const result = await purchase(item);
     setBusy(false);
     if (result.error) AppAlert.alert('Purchase unavailable', result.error);
-    else if (!result.cancelled) onClose();
+    else if (!result.cancelled) {
+      trackEvent('purchase_completed', { plan: selectedPlan });
+      onClose();
+    }
   };
 
   const handleRestore = async () => {
@@ -161,7 +165,10 @@ export const PaywallModal = ({ visible, onClose }: Props) => {
     const result = await restore();
     setBusy(false);
     if (result.error) AppAlert.alert('Restore purchases', result.error);
-    else onClose();
+    else {
+      trackEvent('purchase_restored');
+      onClose();
+    }
   };
 
   const openLegal = async (url?: string) => {

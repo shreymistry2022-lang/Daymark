@@ -25,6 +25,7 @@ import {
   GoogleDriveBackupState,
   restoreFromGoogleDrive,
 } from '../services/googleDriveBackup';
+import { trackEvent } from '../services/analyticsService';
 
 const LOCAL_BACKUP_KEY = '@daymark_local_backup_snapshot_v1';
 
@@ -87,6 +88,7 @@ export const BackupRestoreModal = ({
       AppAlert.alert('Google Drive Backup', res.error);
       return;
     }
+    trackEvent('gdrive_backup_enabled', { habit_count: allHabits.length });
     AppAlert.alert(
       'Google Drive Backup Enabled',
       `Backed up ${allHabits.length} habit${allHabits.length === 1 ? '' : 's'} to ${res.state.email ?? 'Google Drive'}. Daymark will now back up once a day.`
@@ -140,6 +142,7 @@ export const BackupRestoreModal = ({
     if (res.state) {
       setDriveState(res.state);
     }
+    trackEvent('gdrive_backup_restored', { habit_count: imported.count ?? 0 });
     AppAlert.alert(
       'Backup Restored',
       `Restored ${imported.count ?? 0} habit${imported.count === 1 ? '' : 's'} from ${res.email ?? 'Google Drive'}.`

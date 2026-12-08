@@ -11,6 +11,7 @@ import { InsightsScreen } from '../screens/InsightsScreen';
 import { CalendarScreen } from '../screens/CalendarScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { useTheme } from '../theme/ThemeProvider';
+import { trackEvent } from '../services/analyticsService';
 
 const Tab = createBottomTabNavigator();
 
@@ -20,6 +21,15 @@ export default function BottomTabNavigator() {
 
   return (
     <Tab.Navigator
+      screenListeners={{
+        state: e => {
+          const state = (e.data as { state?: { index?: number; routes?: { name: string }[] } })?.state;
+          const activeRoute = state?.routes?.[state?.index ?? 0];
+          if (activeRoute?.name) {
+            trackEvent('screen_viewed', { screen_name: activeRoute.name });
+          }
+        },
+      }}
       screenOptions={({ route }) => ({
         tabBarIcon: ({ color, focused }) => {
           let iconName: keyof typeof Ionicons.glyphMap = 'today';

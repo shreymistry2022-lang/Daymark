@@ -7,6 +7,7 @@ import { parseLocalDate } from '../domain/habitEngine';
 import { usePreferences } from './PreferencesContext';
 import { dateKeyInTimezone } from '../domain/preferencesEngine';
 import { useDeviceIdentity } from './DeviceIdentityProvider';
+import { trackEvent } from './analyticsService';
 
 const LEGACY_STORAGE_KEY = '@daymark_goals_v1';
 const goalsStorageKey = (uid: string) => `@daymark_goals_v1:${uid}`;
@@ -124,6 +125,7 @@ export const GoalsProvider = ({ children }: { children: ReactNode }) => {
     const now = new Date().toISOString();
     const goal: Goal = { ...value, id: uuid(), name: value.name.trim(), description: value.description.trim(), category: value.category.trim() || 'Personal', unit: value.unit.trim(), habitIds: [...new Set(value.habitIds)], milestones: value.milestones.map(milestone => ({ ...milestone, title: milestone.title.trim(), reachedAt: null })), archivedAt: null, completedAt: null, createdAt: now, updatedAt: now };
     persistAndSave([goal, ...goals]);
+    trackEvent('goal_created');
     return {};
   };
 
@@ -160,6 +162,7 @@ export const GoalsProvider = ({ children }: { children: ReactNode }) => {
     if (!goal) return { error: 'Goal is not active.' };
     if (!calculateGoalProgress(goal, habits, todayDate, todayReferenceDate).canComplete) return { error: 'Reach the configured target before completing this goal.' };
     persistAndSave(goals.map(item => item.id === id ? { ...goal, completedAt: new Date().toISOString(), updatedAt: new Date().toISOString() } : item));
+    trackEvent('goal_completed');
     return {};
   };
   const reopenGoal = (id: string) => { const goal = goals.find(item => item.id === id); if (!goal) return; persistAndSave(goals.map(item => item.id === id ? { ...goal, completedAt: null, updatedAt: new Date().toISOString() } : item)); };
