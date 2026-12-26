@@ -7,6 +7,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Animated,
+  PanResponder,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -233,9 +234,23 @@ export const TodayScreen = () => {
   const selectedCompleted = todaysHabits.filter(habit => getHabitDayStatus(habit, selectedDate, dateReference) === 'completed').length;
   const selectedCompletionRate = todaysHabits.length ? Math.round((selectedCompleted / todaysHabits.length) * 100) : 0;
 
-  const last5Days = useMemo(() => (
-    Array.from({ length: 5 }, (_, idx) => {
-      const dateStr = addLocalDays(todayDateStr, idx - 4);
+  const overview = preferences.overview;
+
+  const last5Days = useMemo(() => {
+    if (overview.compactDaysMode === 'this_week') {
+      return weekDates.slice(0, Math.max(1, Math.min(7, overview.compactDaysCount))).map((dateStr) => {
+        const d = parseLocalDate(dateStr) ?? new Date();
+        return {
+          dateStr,
+          dayShort: WEEKDAY_2[d.getDay()],
+          dayNum: d.getDate(),
+          monthAbbr: MONTH_ABBR[d.getMonth()],
+        };
+      });
+    }
+    const count = Math.max(1, Math.min(7, overview.compactDaysCount || 5));
+    return Array.from({ length: count }, (_, idx) => {
+      const dateStr = addLocalDays(todayDateStr, idx - (count - 1));
       const d = parseLocalDate(dateStr) ?? new Date();
       return {
         dateStr,
@@ -243,8 +258,8 @@ export const TodayScreen = () => {
         dayNum: d.getDate(),
         monthAbbr: MONTH_ABBR[d.getMonth()],
       };
-    })
-  ), [todayDateStr]);
+    });
+  }, [todayDateStr, weekDates, overview.compactDaysMode, overview.compactDaysCount]);
 
   const requestCreateHabit = () => {
     if (!canCreateHabit(habits.length, isPro)) setPaywallVisible(true);
@@ -253,7 +268,40 @@ export const TodayScreen = () => {
 
   const availableCategories = ['All', ...Array.from(new Set(habits.map(h => h.category)))];
   const baseList = habits;
-  const filteredHabits = baseList.filter(h => selectedCategory === 'All' || h.category === selectedCategory);
+  const filteredHabits = useMemo(() => {
+    const byCategory = baseList.filter(h => selectedCategory === 'All' || h.category === selectedCategory);
+    if (overview.completedHabitsMode === 'show_in_place') return byCategory;
+    if (overview.completedHabitsMode === 'hide') {
+      return byCategory.filter(h => getHabitDayStatus(h, selectedDate, dateReference) !== 'completed');
+    }
+    // move_to_bottom
+    return [...byCategory].sort((a, b) => {
+      const aDone = getHabitDayStatus(a, selectedDate, dateReference) === 'completed' ? 1 : 0;
+      const bDone = getHabitDayStatus(b, selectedDate, dateReference) === 'completed' ? 1 : 0;
+      return aDone - bDone;
+    });
+  }, [baseList, selectedCategory, overview.completedHabitsMode, selectedDate, dateReference]);
+
+  const viewSwipeResponder = useMemo(() => {
+    const order: DashboardViewMode[] = ['cards', 'matrix', 'grid'];
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gs) =>
+        overview.swipeBetweenViewModes &&
+        Math.abs(gs.dx) > 28 &&
+        Math.abs(gs.dx) > Math.abs(gs.dy) * 1.8,
+      onPanResponderRelease: (_, gs) => {
+        if (!overview.swipeBetweenViewModes) return;
+        const idx = order.indexOf(viewMode);
+        if (gs.dx < -45 && idx < order.length - 1) {
+          triggerLayoutEase();
+          setViewMode(order[idx + 1]);
+        } else if (gs.dx > 45 && idx > 0) {
+          triggerLayoutEase();
+          setViewMode(order[idx - 1]);
+        }
+      },
+    });
+  }, [viewMode, overview.swipeBetweenViewModes]);
 
   const handleOpenDetails = useCallback((habitId: string) => {
     navigation.navigate('Habits', { focusHabitId: habitId });
@@ -267,10 +315,10 @@ export const TodayScreen = () => {
   const gridCardWidth = (width - spacing.lg * 2 - 10 * (gridColumns - 1)) / gridColumns;
   const todayParsed = parseLocalDate(todayDateStr) ?? new Date();
   const monthLabel = `${MONTH_FULL[todayParsed.getMonth()]} ${todayParsed.getFullYear()}`;
-  const matrixRangeLabel = `${last5Days[0].dayNum} ${last5Days[0].monthAbbr} – ${last5Days[4].dayNum} ${last5Days[4].monthAbbr}`;
+  const matrixRangeLabel = `${last5Days[0].dayNum} ${last5Days[0].monthAbbr} – ${last5Days[last5Days.length - 1].dayNum} ${last5Days[last5Days.length - 1].monthAbbr}`;
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]} {...viewSwipeResponder.panHandlers}>
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 110 }]}
         showsVerticalScrollIndicator={false}
@@ -357,11 +405,12 @@ export const TodayScreen = () => {
         </View>
 
         {/* Sub-bar: View Switcher Pill + Date / Progress */}
+        {overview.showViewModeBottomBar ? (
         <View style={styles.subBar}>
           <View style={[styles.viewSwitcherPill, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {([
               { id: 'cards', icon: 'albums-outline', label: 'Cards' },
-              { id: 'matrix', icon: 'list-outline', label: '5 Days' },
+              { id: 'matrix', icon: 'list-outline', label: `${last5Days.length} Days` },
               { id: 'grid', icon: 'grid-outline', label: 'Month' },
             ] as const).map(item => {
               const active = viewMode === item.id;
@@ -370,7 +419,10 @@ export const TodayScreen = () => {
                   key={item.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${item.label} view`}
-                  onPress={() => setViewMode(item.id)}
+                  onPress={() => {
+                    triggerLayoutEase();
+                    setViewMode(item.id);
+                  }}
                   style={[
                     styles.viewTabBtn,
                     active && { backgroundColor: colors.elevatedCard },
@@ -404,6 +456,7 @@ export const TodayScreen = () => {
             </TouchableOpacity>
           )}
         </View>
+        ) : null}
 
         {/* Expandable 7-Day Week Selector Strip (tapped from Today pill) */}
         {showWeekStrip ? (
@@ -449,7 +502,7 @@ export const TodayScreen = () => {
         ) : null}
 
         {/* Optional Category Filter Pills */}
-        {showFilters ? (
+        {showFilters || overview.showCategoryFilter ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
             {availableCategories.map(cat => {
               const isActive = selectedCategory === cat;
@@ -519,7 +572,7 @@ export const TodayScreen = () => {
                 colors={colors}
                 isDark={isDark}
                 isScheduledToday={isTrackableOnDate(habit, selectedDate, dateReference)}
-                showReorder={preferences.dashboardSort === 'custom' && selectedCategory === 'All'}
+                showReorder={overview.dragToReorder && preferences.dashboardSort === 'custom' && selectedCategory === 'All'}
                 onOpenDetails={handleOpenDetails}
                 onToggle={handleToggleHabit}
                 onRecordLog={recordHabitLog}
@@ -568,9 +621,11 @@ export const TodayScreen = () => {
                   <View style={[styles.matrixIconSquircle, { backgroundColor: `${habit.color}20` }]}>
                     <Ionicons name={habit.icon} size={16} color={habit.color} />
                   </View>
-                  <Text style={[styles.matrixHabitName, { color: colors.primaryText }]} numberOfLines={1}>
-                    {habit.name}
-                  </Text>
+                  {overview.compactHabitNamesShown ? (
+                    <Text style={[styles.matrixHabitName, { color: colors.primaryText }]} numberOfLines={1}>
+                      {habit.name}
+                    </Text>
+                  ) : null}
                 </TouchableOpacity>
 
                 <View style={styles.matrixTilesRow}>

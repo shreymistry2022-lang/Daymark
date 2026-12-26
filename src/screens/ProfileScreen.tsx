@@ -8,7 +8,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Platform,
-  Modal,
 } from 'react-native';
 import { AppAlert } from '../components/AppDialog';
 import { File, Paths } from 'expo-file-system';
@@ -25,6 +24,8 @@ import { PaywallModal } from '../components/PaywallModal';
 import { FeedbackModal } from '../components/FeedbackModal';
 import { BackupRestoreModal } from '../components/BackupRestoreModal';
 import { WidgetSettingsModal } from '../components/WidgetSettingsModal';
+import { SlideFromRightModal } from '../components/SlideFromRightModal';
+import { OverviewSettingsModal } from '../components/OverviewSettingsModal';
 import { trackEvent } from '../services/analyticsService';
 import { MinimalModalHeader } from '../components/MinimalModalHeader';
 import { checkForAppUpdates, getUpdateInfo } from '../services/updateService';
@@ -100,6 +101,7 @@ export const ProfileScreen = () => {
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const [backupVisible, setBackupVisible] = useState(false);
   const [widgetsVisible, setWidgetsVisible] = useState(false);
+  const [overviewVisible, setOverviewVisible] = useState(false);
   const [themeExpanded, setThemeExpanded] = useState(false);
   const [initialRoutineId, setInitialRoutineId] = useState<string | null>(null);
   const [initialGoalId, setInitialGoalId] = useState<string | null>(null);
@@ -237,6 +239,7 @@ export const ProfileScreen = () => {
               })}
             </View>
           ) : null}
+          <SettingsRow icon="options-outline" iconColor="#A855F7" label="Overview" onPress={() => setOverviewVisible(true)} colors={colors} />
           <SettingsRow icon="layers-outline" iconColor="#14B8A6" label="Routines" onPress={() => setRoutinesVisible(true)} colors={colors} />
           <SettingsRow icon="flag-outline" iconColor="#38BDF8" label="Goals" onPress={() => setGoalsVisible(true)} colors={colors} />
           <SettingsRow icon="book-outline" iconColor="#EC4899" label="Journal" onPress={() => setJournalVisible(true)} colors={colors} />
@@ -310,22 +313,28 @@ export const ProfileScreen = () => {
         onExportCsv={() => handleExportData('csv')}
       />
       <WidgetSettingsModal visible={widgetsVisible} onClose={() => setWidgetsVisible(false)} />
-      <Modal visible={routinesVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setRoutinesVisible(false)}>
+      <SlideFromRightModal visible={overviewVisible} onClose={() => setOverviewVisible(false)}>
+        <OverviewSettingsModal
+          onClose={() => setOverviewVisible(false)}
+          onRequirePro={() => setPaywallVisible(true)}
+        />
+      </SlideFromRightModal>
+      <SlideFromRightModal visible={routinesVisible} onClose={() => setRoutinesVisible(false)}>
         <RoutinesScreen initialRoutineId={initialRoutineId} onInitialRoutineHandled={() => setInitialRoutineId(null)} onClose={() => { setRoutinesVisible(false); setInitialRoutineId(null); }} />
-      </Modal>
-      <Modal visible={goalsVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setGoalsVisible(false)}>
+      </SlideFromRightModal>
+      <SlideFromRightModal visible={goalsVisible} onClose={() => setGoalsVisible(false)}>
         <GoalsScreen initialGoalId={initialGoalId} onInitialGoalHandled={() => setInitialGoalId(null)} onClose={() => { setGoalsVisible(false); setInitialGoalId(null); }} />
-      </Modal>
-      <Modal visible={journalVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setJournalVisible(false)}>
+      </SlideFromRightModal>
+      <SlideFromRightModal visible={journalVisible} onClose={() => setJournalVisible(false)}>
         <JournalScreen initialEntryId={initialJournalId} onInitialEntryHandled={() => setInitialJournalId(null)} onClose={() => { setJournalVisible(false); setInitialJournalId(null); }} />
-      </Modal>
-      <Modal visible={achievementsVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setAchievementsVisible(false)}>
+      </SlideFromRightModal>
+      <SlideFromRightModal visible={achievementsVisible} onClose={() => setAchievementsVisible(false)}>
         <AchievementsScreen onClose={() => setAchievementsVisible(false)} />
-      </Modal>
-      <Modal visible={reportsVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setReportsVisible(false)}>
+      </SlideFromRightModal>
+      <SlideFromRightModal visible={reportsVisible} onClose={() => setReportsVisible(false)}>
         <ReportsScreen onClose={() => setReportsVisible(false)} />
-      </Modal>
-      <Modal visible={searchVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setSearchVisible(false)}>
+      </SlideFromRightModal>
+      <SlideFromRightModal visible={searchVisible} onClose={() => setSearchVisible(false)}>
         <SearchScreen
           onClose={() => setSearchVisible(false)}
           onOpenHabit={id => { setSearchVisible(false); navigation.navigate('Habits', { focusHabitId: id }); }}
@@ -333,11 +342,11 @@ export const ProfileScreen = () => {
           onOpenGoal={id => { setSearchVisible(false); setInitialGoalId(id); setGoalsVisible(true); }}
           onOpenJournal={id => { setSearchVisible(false); setInitialJournalId(id); setJournalVisible(true); }}
         />
-      </Modal>
-      <Modal visible={preferencesVisible || Boolean(route.params?.openPreferences)} animationType="slide" presentationStyle="fullScreen" onRequestClose={closePreferences}>
+      </SlideFromRightModal>
+      <SlideFromRightModal visible={preferencesVisible || Boolean(route.params?.openPreferences)} onClose={closePreferences}>
         <PreferencesScreen onClose={closePreferences} />
-      </Modal>
-      <Modal visible={insightsVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setInsightsVisible(false)}>
+      </SlideFromRightModal>
+      <SlideFromRightModal visible={insightsVisible} onClose={() => setInsightsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
           <MinimalModalHeader
             title="Insights"
@@ -349,7 +358,7 @@ export const ProfileScreen = () => {
           />
           <InsightsScreen />
         </View>
-      </Modal>
+      </SlideFromRightModal>
     </View>
   );
 };

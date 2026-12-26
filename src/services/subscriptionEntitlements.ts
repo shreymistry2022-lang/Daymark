@@ -25,14 +25,15 @@ export type SubscriptionFeature =
   | 'reports'
   | 'premium_themes'
   | 'advanced_widgets'
-  | 'advanced_export';
+  | 'advanced_export'
+  | 'dashboard_customization';
 
 const PRO_FEATURES = new Set<SubscriptionFeature>([
   'unlimited_habits', 'unlimited_categories', 'advanced_scheduling',
   'unlimited_reminders', 'full_history', 'yearly_heatmap', 'advanced_calendar',
   'advanced_analytics', 'advanced_streaks', 'routines', 'goals',
   'advanced_journal', 'achievements', 'reports', 'premium_themes',
-  'advanced_widgets', 'advanced_export',
+  'advanced_widgets', 'advanced_export', 'dashboard_customization',
 ]);
 
 /**

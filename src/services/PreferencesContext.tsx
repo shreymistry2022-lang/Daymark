@@ -7,6 +7,30 @@ import { useDeviceIdentity } from './DeviceIdentityProvider';
 
 export type DateFormat = 'system' | 'us' | 'uk' | 'iso';
 export type DashboardSort = 'custom' | 'alphabetical' | 'consistency' | 'completion';
+export type CompletedHabitsBehavior = 'show_in_place' | 'move_to_bottom' | 'hide';
+export type CompactDaysMode = 'last_days' | 'this_week';
+
+export interface OverviewPreferences {
+  showViewModeBottomBar: boolean;
+  swipeBetweenViewModes: boolean;
+  showCategoryFilter: boolean;
+  showCategoryNames: boolean;
+  showCompletedHabitsFilter: boolean;
+  showSearchButton: boolean;
+  completedHabitsMode: CompletedHabitsBehavior;
+  dragToReorder: boolean;
+  streakCountCardView: boolean;
+  streakCountCompactView: boolean;
+  streakCountMonthView: boolean;
+  showStreakGoal: boolean;
+  showMonthLabels: boolean;
+  showDayLabels: boolean;
+  showCategories: boolean;
+  compactDaysMode: CompactDaysMode;
+  compactDaysCount: number;
+  compactHabitNamesShown: boolean;
+}
+
 export interface DaymarkPreferences {
   themeMode: ThemeMode;
   weekStart: number;
@@ -19,14 +43,38 @@ export interface DaymarkPreferences {
   accentColor: string;
   wakeTime: string | null;
   sleepTime: string | null;
+  overview: OverviewPreferences;
   updatedAt: string;
 }
-export type PreferencesChanges = Partial<Omit<DaymarkPreferences, 'updatedAt' | 'notifications'>> & { notifications?: Partial<DaymarkPreferences['notifications']> };
+export type PreferencesChanges = Partial<Omit<DaymarkPreferences, 'updatedAt' | 'notifications' | 'overview'>> & {
+  notifications?: Partial<DaymarkPreferences['notifications']>;
+  overview?: Partial<OverviewPreferences>;
+};
 interface PreferencesValue { preferences: DaymarkPreferences; isLoading: boolean; error: string | null; updatePreferences: (changes: PreferencesChanges) => void; clearError: () => void; }
 const PreferencesContext = createContext<PreferencesValue | null>(null);
 const storageKey = (id: string) => `@daymark_preferences_v1:${id}`;
 export const DEFAULT_ACCENTS = ['#7C83FF', '#4169E1', '#14B8A6', '#38BDF8', '#FF7A00', '#E879F9', '#F43F5E'];
-const defaultPreferences = (): DaymarkPreferences => ({ themeMode: 'automatic', weekStart: 1, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', dateFormat: 'system', hapticsEnabled: true, soundEnabled: true, notifications: { daily: true, routine: true }, dashboardSort: 'custom', accentColor: DEFAULT_ACCENTS[0], wakeTime: null, sleepTime: null, updatedAt: new Date(0).toISOString() });
+export const defaultOverviewPreferences = (): OverviewPreferences => ({
+  showViewModeBottomBar: true,
+  swipeBetweenViewModes: true,
+  showCategoryFilter: false,
+  showCategoryNames: true,
+  showCompletedHabitsFilter: true,
+  showSearchButton: true,
+  completedHabitsMode: 'show_in_place',
+  dragToReorder: true,
+  streakCountCardView: false,
+  streakCountCompactView: false,
+  streakCountMonthView: false,
+  showStreakGoal: false,
+  showMonthLabels: false,
+  showDayLabels: false,
+  showCategories: false,
+  compactDaysMode: 'last_days',
+  compactDaysCount: 5,
+  compactHabitNamesShown: true,
+});
+const defaultPreferences = (): DaymarkPreferences => ({ themeMode: 'automatic', weekStart: 1, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', dateFormat: 'system', hapticsEnabled: true, soundEnabled: true, notifications: { daily: true, routine: true }, dashboardSort: 'custom', accentColor: DEFAULT_ACCENTS[0], wakeTime: null, sleepTime: null, overview: defaultOverviewPreferences(), updatedAt: new Date(0).toISOString() });
 const validTheme = (value: unknown): value is ThemeMode => value === 'midnight' || value === 'pure' || value === 'light' || value === 'automatic';
 
 export const usePreferences = () => { const value = useContext(PreferencesContext); if (!value) throw new Error('usePreferences must be used within PreferencesProvider'); return value; };
@@ -73,6 +121,7 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
             ...parsed,
             themeMode: validTheme(parsed.themeMode) ? parsed.themeMode : defaultPreferences().themeMode,
             notifications: { ...defaultPreferences().notifications, ...(parsed.notifications ?? {}) },
+            overview: { ...defaultOverviewPreferences(), ...(parsed.overview ?? {}) },
           };
           setPreferences(merged);
           preferencesRef.current = merged;
@@ -111,6 +160,9 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
       notifications: changes.notifications
         ? { ...current.notifications, ...changes.notifications }
         : current.notifications,
+      overview: changes.overview
+        ? { ...current.overview, ...changes.overview }
+        : current.overview,
       updatedAt: new Date().toISOString(),
     };
     void persist(next);
