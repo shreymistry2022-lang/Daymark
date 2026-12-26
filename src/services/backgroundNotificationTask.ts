@@ -47,8 +47,9 @@ export const completeHabitInStorage = async (habitId: string): Promise<void> => 
     let changed = false;
 
     const updated = habits.map(habit => {
-      if (habit.id !== habitId || habit.archivedAt || habit.habitKind === 'quit') return habit;
-      if (habit.completedDates.includes(todayStr)) return habit;
+      if (habit.id !== habitId || habit.archivedAt) return habit;
+      const existingDates = Array.isArray(habit.completedDates) ? habit.completedDates : [];
+      if (existingDates.includes(todayStr)) return habit;
       changed = true;
       const targetVal = habit.targetValue && habit.targetValue > 0 ? habit.targetValue : 1;
       const logs = (habit.logs ?? []).filter(l => l.date !== todayStr);
@@ -61,7 +62,7 @@ export const completeHabitInStorage = async (habitId: string): Promise<void> => 
           todayStr < habit.configurationEffectiveFrom
             ? todayStr
             : habit.configurationEffectiveFrom,
-        completedDates: [...habit.completedDates, todayStr].sort(),
+        completedDates: [...existingDates, todayStr].sort(),
         logs: [...logs, { date: todayStr, outcome: 'completed', value: targetVal, createdAt: new Date().toISOString() }],
       };
     });
@@ -90,7 +91,7 @@ if (Platform.OS !== 'web') {
           if (actionIdentifier !== COMPLETE_HABIT_ACTION_ID) return;
 
           const req = response?.notification?.request ?? data?.notification?.request;
-          const ownerId = req?.content?.data?.ownerId;
+          const ownerId = req?.content?.data?.ownerId ?? req?.content?.data?.habitId;
           const notifId = req?.identifier;
 
           if (typeof ownerId === 'string') {

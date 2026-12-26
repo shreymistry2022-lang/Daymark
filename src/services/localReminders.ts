@@ -574,6 +574,7 @@ export const sendTestNotificationAsync = async (): Promise<boolean> => {
       content: {
         title: 'Daymark Reminder Test 🔔',
         body: 'Habit reminders are active and working on your phone!',
+        categoryIdentifier: HABIT_REMINDER_CATEGORY,
         sound: true,
         color: '#10B981',
         data: { test: true },
