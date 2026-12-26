@@ -728,12 +728,20 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
           ? getHabitDayStatus(mediumHabit, todayStr, todayReferenceDate) === 'completed'
           : false;
 
+        const smallStreak = smallHabit ? calculateStreakStats(smallHabit, todayReferenceDate).currentStreak : 0;
+        const mediumStreak = mediumHabit ? calculateStreakStats(mediumHabit, todayReferenceDate).currentStreak : 0;
+        const mediumLast12 = Array.from({ length: 12 }, (_, idx) => addLocalDays(todayStr, idx - 11));
+        const mediumSegments = mediumHabit
+          ? mediumLast12.map(d => getHabitDayStatus(mediumHabit, d, todayReferenceDate) === 'completed')
+          : Array(12).fill(false);
+
         safeUpdate(() => {
           SmallHabitWidget.updateSnapshot({
             habitName: smallHabit?.name ?? 'Add a habit',
             description: smallHabit?.description ?? '',
-            color: smallHabit?.color ?? '#38BDF8',
+            color: smallHabit?.color ?? '#7C83FF',
             completedToday: smallDoneToday,
+            streak: smallStreak,
             rows: buildWidgetRows(smallHabit, 10),
           });
         });
@@ -742,8 +750,10 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
           MediumHabitWidget.updateSnapshot({
             habitName: mediumHabit?.name ?? 'Add a habit',
             description: mediumHabit?.description || mediumHabit?.category || '',
-            color: mediumHabit?.color ?? '#38BDF8',
+            color: mediumHabit?.color ?? '#06B6D4',
             completedToday: mediumDoneToday,
+            streak: mediumStreak,
+            segments: mediumSegments,
             rows: buildWidgetRows(mediumHabit, 18),
           });
         });

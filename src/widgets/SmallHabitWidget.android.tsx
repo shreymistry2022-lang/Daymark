@@ -1,54 +1,64 @@
 import { Box, Column, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
-import { background, cornerRadius, fillMaxSize, height, padding, paddingAll, size, width } from '@expo/ui/jetpack-compose/modifiers';
+import { background, cornerRadius, fillMaxSize, fillMaxWidth, height, paddingAll, size } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget } from 'expo-widgets';
 import type { HabitGridWidgetProps } from './widgetTypes';
 
+function toAndroidHex(hex: string, fallback = '#7C83FF'): string {
+  return typeof hex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallback;
+}
+
+function toAndroidAlphaHex(hex: string, alphaHex = '33', fallback = '#337C83FF'): string {
+  return typeof hex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(hex) ? `#${alphaHex}${hex.slice(1)}` : fallback;
+}
+
 const SmallHabitWidget = (props: HabitGridWidgetProps) => {
   'widget';
-  const accent = props.color || '#38BDF8';
-  const emptyColor = '#262936';
+  const accent = toAndroidHex(props.color, '#7C83FF');
+  const badgeBg = toAndroidAlphaHex(accent, '33');
+  const streak = props.streak ?? 0;
+
   return (
-    <Column modifiers={[fillMaxSize(), background('#15171E'), cornerRadius(18), paddingAll(10)]}>
-      <Row verticalAlignment="center" modifiers={[padding(0, 0, 0, 6)]}>
-        <Box modifiers={[size(10, 10), cornerRadius(3), background(accent)]} />
-        <Spacer modifiers={[width(6)]} />
-        <Text
-          color="#FFFFFF"
-          maxLines={1}
-          style={{ fontSize: 12, fontWeight: '700' }}
+    <Column modifiers={[fillMaxSize(), background('#15171E'), cornerRadius(18), paddingAll(12)]}>
+      <Row verticalAlignment="center" horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
+        <Box contentAlignment="center" modifiers={[size(28, 28), cornerRadius(14), background(badgeBg)]}>
+          <Text color={accent} style={{ fontSize: 12, fontWeight: '800' }}>
+            ⚡
+          </Text>
+        </Box>
+        <Box
+          contentAlignment="center"
+          modifiers={[
+            size(28, 28),
+            cornerRadius(14),
+            background(props.completedToday ? accent : '#262936'),
+          ]}
         >
-          {props.habitName || 'Daymark'}
-        </Text>
+          <Text color={props.completedToday ? '#090D16' : '#9CA3AF'} style={{ fontSize: 13, fontWeight: '800' }}>
+            {props.completedToday ? '✓' : '○'}
+          </Text>
+        </Box>
       </Row>
-      <Column>
-        {(props.rows ?? []).map((row, rIdx) => (
-          <Column key={`r_${rIdx}`}>
-            <Row>
-              {row.map((done, cIdx) => (
-                <Row key={`c_${rIdx}_${cIdx}`}>
-                  <Box modifiers={[size(8, 8), cornerRadius(2), background(done ? accent : emptyColor)]} />
-                  {cIdx < row.length - 1 ? <Spacer modifiers={[width(2)]} /> : null}
-                </Row>
-              ))}
-            </Row>
-            {rIdx < (props.rows ?? []).length - 1 ? <Spacer modifiers={[height(2)]} /> : null}
-          </Column>
-        ))}
-      </Column>
+
+      <Spacer modifiers={[height(10)]} />
+
+      <Text color="#FFFFFF" maxLines={1} style={{ fontSize: 14, fontWeight: '700' }}>
+        {props.habitName || 'Add a habit'}
+      </Text>
+
+      <Spacer modifiers={[height(2)]} />
+
+      <Text color="#9CA3AF" maxLines={1} style={{ fontSize: 11, fontWeight: '500' }}>
+        {`🔥 ${streak}d · 2×1 Widget`}
+      </Text>
     </Column>
   );
 };
 
 export default createWidget('SmallHabitWidget', SmallHabitWidget, {
-  habitName: 'Deep Work',
+  habitName: 'Deep Work Block',
   description: '',
   color: '#7C83FF',
   completedToday: true,
-  rows: [
-    [true, true, false, true, true, true, true, false, true, true],
-    [true, false, true, true, true, false, true, true, true, true],
-    [false, true, true, true, true, true, false, true, true, true],
-    [true, true, true, false, true, true, true, true, false, true],
-    [true, true, false, true, true, true, true, true, true, false],
-  ],
+  streak: 28,
+  rows: [],
 });

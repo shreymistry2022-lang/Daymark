@@ -10,6 +10,8 @@ export interface HabitGridWidgetProps {
   description: string;
   color: string;
   completedToday: boolean;
+  streak?: number;
+  segments?: boolean[];
   /** Row-major 7 rows x N weeks boolean matrix */
   rows: boolean[][];
 }

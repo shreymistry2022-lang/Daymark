@@ -191,6 +191,7 @@
           ]
         }
       ],
+      "./plugins/withAndroidWidgetPreviews.js",
       "expo-web-browser",
       "expo-secure-store",
       [
