@@ -242,7 +242,7 @@ export const ProfileScreen = () => {
           <SettingsRow icon="book-outline" iconColor="#EC4899" label="Journal" onPress={() => setJournalVisible(true)} colors={colors} />
           <SettingsRow icon="ribbon-outline" iconColor="#A78BFA" label="Achievements" onPress={() => setAchievementsVisible(true)} colors={colors} />
           <SettingsRow icon="document-text-outline" iconColor="#10B981" label="Reports" onPress={() => { trackEvent('report_viewed'); setReportsVisible(true); }} colors={colors} />
-          <SettingsRow icon="apps-outline" iconColor="#38BDF8" label="Home Screen Widgets" onPress={() => setWidgetsVisible(true)} colors={colors} />
+          <SettingsRow icon="apps-outline" iconColor="#38BDF8" label="Home Widgets" onPress={() => setWidgetsVisible(true)} colors={colors} />
           <SettingsRow icon="search-outline" iconColor="#94A3B8" label="Search Everything" onPress={() => setSearchVisible(true)} isLast colors={colors} />
         </View>
 
