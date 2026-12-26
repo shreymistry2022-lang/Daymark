@@ -3,12 +3,12 @@ const fs = require('fs');
 const path = require('path');
 
 const WIDGET_PREVIEW_MAP = {
-  expo_widgets_daymarktodaywidget_info: 'widget_preview_daymarktodaywidget',
-  expo_widgets_smallhabitwidget_info: 'widget_preview_smallhabitwidget',
-  expo_widgets_compacthabitlistwidget_info: 'widget_preview_compacthabitlistwidget',
-  expo_widgets_mediumhabitwidget_info: 'widget_preview_mediumhabitwidget',
-  expo_widgets_weeklyprogresswidget_info: 'widget_preview_weeklyprogresswidget',
-  expo_widgets_monthlyprogresswidget_info: 'widget_preview_monthlyprogresswidget',
+  daymark_today_widget_info: 'widget_preview_daymarktodaywidget',
+  small_habit_widget_info: 'widget_preview_smallhabitwidget',
+  compact_habit_list_widget_info: 'widget_preview_compacthabitlistwidget',
+  medium_habit_widget_info: 'widget_preview_mediumhabitwidget',
+  weekly_progress_widget_info: 'widget_preview_weeklyprogresswidget',
+  monthly_progress_widget_info: 'widget_preview_monthlyprogresswidget',
 };
 
 const withAndroidWidgetPreviews = (config) => {

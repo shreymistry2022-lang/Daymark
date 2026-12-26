@@ -50,14 +50,14 @@ const MonthlyProgressWidget = (props: MonthlyProgressWidgetProps) => {
                 <Box
                   key={`mc_${wIdx}_${dIdx}`}
                   modifiers={[
-                    size(22, 14),
-                    cornerRadius(4),
+                    size(22, 11),
+                    cornerRadius(3),
                     background(levelColor(cell.level)),
                   ]}
                 />
               ))}
             </Row>
-            {wIdx < weeks.length - 1 ? <Spacer modifiers={[height(4)]} /> : null}
+            {wIdx < weeks.length - 1 ? <Spacer modifiers={[height(3)]} /> : null}
           </Column>
         ))}
       </Column>
