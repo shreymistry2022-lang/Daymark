@@ -40,9 +40,15 @@ const SmallHabitWidget = (props: HabitGridWidgetProps) => {
 };
 
 export default createWidget('SmallHabitWidget', SmallHabitWidget, {
-  habitName: 'Reading',
+  habitName: 'Deep Work',
   description: '',
-  color: '#38BDF8',
-  completedToday: false,
-  rows: [],
+  color: '#7C83FF',
+  completedToday: true,
+  rows: [
+    [true, true, false, true, true, true, true, false, true, true],
+    [true, false, true, true, true, false, true, true, true, true],
+    [false, true, true, true, true, true, false, true, true, true],
+    [true, true, true, false, true, true, true, true, false, true],
+    [true, true, false, true, true, true, true, true, true, false],
+  ],
 });

@@ -58,9 +58,15 @@ const MediumHabitWidget = (props: HabitGridWidgetProps) => {
 };
 
 export default createWidget('MediumHabitWidget', MediumHabitWidget, {
-  habitName: 'Reading',
-  description: 'Read for at least 15 minutes',
-  color: '#38BDF8',
-  completedToday: false,
-  rows: [],
+  habitName: 'Drink 2.5L Water',
+  description: 'Stay hydrated daily',
+  color: '#06B6D4',
+  completedToday: true,
+  rows: [
+    [true, true, false, true, true, true, true, false, true, true, true, true, false, true, true, true, true, true],
+    [true, false, true, true, true, false, true, true, true, true, false, true, true, true, true, false, true, true],
+    [false, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, true, true],
+    [true, true, true, false, true, true, true, true, false, true, true, true, true, false, true, true, true, true],
+    [true, true, false, true, true, true, true, true, true, false, true, true, true, true, false, true, true, true],
+  ],
 });

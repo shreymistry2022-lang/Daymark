@@ -686,17 +686,25 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (isLoadingData) return;
-    const timer = setTimeout(() => {
+    const safeUpdate = (fn: () => void) => {
       try {
+        fn();
+      } catch {
+        // Ignore individual widget bridge errors on unsupported environments
+      }
+    };
+    const timer = setTimeout(() => {
+      safeUpdate(() => {
         DaymarkTodayWidget.updateSnapshot({
           completed: completedToday,
           total: totalToday,
-          habits: scheduledTodayHabits.slice(0, 3).map(habit => {
+          habits: scheduledTodayHabits.slice(0, 4).map(habit => {
             const completed = getHabitDayStatus(habit, todayStr, todayReferenceDate) === 'completed';
             return `${completed ? '✓' : '○'} ${habit.name}`;
           }),
           dateLabel: new Date(`${todayStr}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
         });
+      });
 
         const buildWidgetRows = (habit: Habit | undefined, weeksCount: number): boolean[][] => {
           if (!habit) return Array.from({ length: 7 }, () => Array(weeksCount).fill(false));
@@ -720,34 +728,40 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
           ? getHabitDayStatus(mediumHabit, todayStr, todayReferenceDate) === 'completed'
           : false;
 
-        SmallHabitWidget.updateSnapshot({
-          habitName: smallHabit?.name ?? 'Add a habit',
-          description: smallHabit?.description ?? '',
-          color: smallHabit?.color ?? '#38BDF8',
-          completedToday: smallDoneToday,
-          rows: buildWidgetRows(smallHabit, 10),
+        safeUpdate(() => {
+          SmallHabitWidget.updateSnapshot({
+            habitName: smallHabit?.name ?? 'Add a habit',
+            description: smallHabit?.description ?? '',
+            color: smallHabit?.color ?? '#38BDF8',
+            completedToday: smallDoneToday,
+            rows: buildWidgetRows(smallHabit, 10),
+          });
         });
 
-        MediumHabitWidget.updateSnapshot({
-          habitName: mediumHabit?.name ?? 'Add a habit',
-          description: mediumHabit?.description || mediumHabit?.category || '',
-          color: mediumHabit?.color ?? '#38BDF8',
-          completedToday: mediumDoneToday,
-          rows: buildWidgetRows(mediumHabit, 18),
+        safeUpdate(() => {
+          MediumHabitWidget.updateSnapshot({
+            habitName: mediumHabit?.name ?? 'Add a habit',
+            description: mediumHabit?.description || mediumHabit?.category || '',
+            color: mediumHabit?.color ?? '#38BDF8',
+            completedToday: mediumDoneToday,
+            rows: buildWidgetRows(mediumHabit, 18),
+          });
         });
 
         const DAY_2 = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
         const compactDays = Array.from({ length: 12 }, (_, idx) => addLocalDays(todayStr, idx - 11));
-        CompactHabitListWidget.updateSnapshot({
-          dayLabels: compactDays.map(d => {
-            const parsed = parseLocalDate(d);
-            return parsed ? DAY_2[parsed.getDay()] : '';
-          }),
-          habits: sortedActiveHabits.slice(0, 3).map(h => ({
-            name: h.name,
-            color: h.color,
-            days: compactDays.map(d => getHabitDayStatus(h, d, todayReferenceDate) === 'completed'),
-          })),
+        safeUpdate(() => {
+          CompactHabitListWidget.updateSnapshot({
+            dayLabels: compactDays.map(d => {
+              const parsed = parseLocalDate(d);
+              return parsed ? DAY_2[parsed.getDay()] : '';
+            }),
+            habits: sortedActiveHabits.slice(0, 3).map(h => ({
+              name: h.name,
+              color: h.color,
+              days: compactDays.map(d => getHabitDayStatus(h, d, todayReferenceDate) === 'completed'),
+            })),
+          });
         });
 
         // Weekly Progress Widget (last 7 days ending today)
@@ -768,12 +782,14 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
           };
         });
         const weekRate = weekScheduledTotal > 0 ? Math.round((weekCompletedTotal / weekScheduledTotal) * 100) : 0;
-        WeeklyProgressWidget.updateSnapshot({
-          rangeLabel: 'Last 7 days',
-          completionRate: weekRate,
-          totalCompleted: weekCompletedTotal,
-          totalScheduled: weekScheduledTotal,
-          days: weeklyDays,
+        safeUpdate(() => {
+          WeeklyProgressWidget.updateSnapshot({
+            rangeLabel: 'Last 7 days',
+            completionRate: weekRate,
+            totalCompleted: weekCompletedTotal,
+            totalScheduled: weekScheduledTotal,
+            days: weeklyDays,
+          });
         });
 
         // Monthly Progress Widget (current calendar month, Mon..Sun grid)
@@ -811,16 +827,15 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
           })
         );
         const monthRate = monthScheduledTotal > 0 ? Math.round((monthCompletedTotal / monthScheduledTotal) * 100) : 0;
-        MonthlyProgressWidget.updateSnapshot({
-          monthLabel: firstDayOfMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
-          completionRate: monthRate,
-          totalCompleted: monthCompletedTotal,
-          totalScheduled: monthScheduledTotal,
-          weeks: monthWeeks,
+        safeUpdate(() => {
+          MonthlyProgressWidget.updateSnapshot({
+            monthLabel: firstDayOfMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+            completionRate: monthRate,
+            totalCompleted: monthCompletedTotal,
+            totalScheduled: monthScheduledTotal,
+            weeks: monthWeeks,
+          });
         });
-      } catch {
-        // Ignore widget bridge errors on unsupported environments
-      }
     }, 350);
     return () => { clearTimeout(timer); };
   }, [isLoadingData, completedToday, totalToday, scheduledTodayHabits, sortedActiveHabits, todayStr, todayReferenceDate, widgetHabitIds]);

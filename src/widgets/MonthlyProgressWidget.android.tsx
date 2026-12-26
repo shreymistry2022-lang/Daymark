@@ -8,8 +8,8 @@ const MonthlyProgressWidget = (props: MonthlyProgressWidgetProps) => {
   const weeks = props.weeks ?? [];
   const levelColor = (level: number) => {
     if (level >= 4) return '#10B981';
-    if (level === 3) return '#10B981AA';
-    if (level === 2) return '#10B98155';
+    if (level === 3) return '#AA10B981';
+    if (level === 2) return '#5510B981';
     if (level === 1) return '#262936';
     return '#15171E';
   };
@@ -25,7 +25,7 @@ const MonthlyProgressWidget = (props: MonthlyProgressWidgetProps) => {
             {`${props.monthLabel || 'This month'} · ${props.totalCompleted ?? 0}/${props.totalScheduled ?? 0} done`}
           </Text>
         </Column>
-        <Box contentAlignment="center" modifiers={[background('#10B98126'), cornerRadius(8), padding(8, 4, 8, 4)]}>
+        <Box contentAlignment="center" modifiers={[background('#2610B981'), cornerRadius(8), padding(8, 4, 8, 4)]}>
           <Text color="#10B981" style={{ fontSize: 12, fontWeight: '800' }}>
             {`${props.completionRate ?? 0}%`}
           </Text>
@@ -67,8 +67,45 @@ const MonthlyProgressWidget = (props: MonthlyProgressWidgetProps) => {
 
 export default createWidget('MonthlyProgressWidget', MonthlyProgressWidget, {
   monthLabel: 'This month',
-  completionRate: 0,
-  totalCompleted: 0,
-  totalScheduled: 0,
-  weeks: [],
+  completionRate: 69,
+  totalCompleted: 18,
+  totalScheduled: 26,
+  weeks: [
+    [
+      { level: 3, isToday: false },
+      { level: 4, isToday: false },
+      { level: 2, isToday: false },
+      { level: 4, isToday: false },
+      { level: 3, isToday: false },
+      { level: 1, isToday: false },
+      { level: 4, isToday: false },
+    ],
+    [
+      { level: 4, isToday: false },
+      { level: 3, isToday: false },
+      { level: 4, isToday: false },
+      { level: 2, isToday: false },
+      { level: 4, isToday: false },
+      { level: 3, isToday: false },
+      { level: 1, isToday: false },
+    ],
+    [
+      { level: 2, isToday: false },
+      { level: 4, isToday: false },
+      { level: 3, isToday: false },
+      { level: 4, isToday: false },
+      { level: 4, isToday: false },
+      { level: 2, isToday: false },
+      { level: 3, isToday: false },
+    ],
+    [
+      { level: 4, isToday: false },
+      { level: 3, isToday: false },
+      { level: 4, isToday: true },
+      { level: 1, isToday: false },
+      { level: 1, isToday: false },
+      { level: 1, isToday: false },
+      { level: 1, isToday: false },
+    ],
+  ],
 });

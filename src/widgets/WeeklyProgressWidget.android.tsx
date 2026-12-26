@@ -18,7 +18,7 @@ const WeeklyProgressWidget = (props: WeeklyProgressWidgetProps) => {
           </Text>
         </Column>
         <Row verticalAlignment="center">
-          <Box contentAlignment="center" modifiers={[background('#10B98126'), cornerRadius(8), padding(8, 4, 8, 4)]}>
+          <Box contentAlignment="center" modifiers={[background('#2610B981'), cornerRadius(8), padding(8, 4, 8, 4)]}>
             <Text color="#10B981" style={{ fontSize: 12, fontWeight: '800' }}>
               {`${props.completionRate ?? 0}%`}
             </Text>
@@ -57,8 +57,16 @@ const WeeklyProgressWidget = (props: WeeklyProgressWidgetProps) => {
 
 export default createWidget('WeeklyProgressWidget', WeeklyProgressWidget, {
   rangeLabel: 'Last 7 days',
-  completionRate: 0,
-  totalCompleted: 0,
-  totalScheduled: 0,
-  days: [],
+  completionRate: 71,
+  totalCompleted: 15,
+  totalScheduled: 21,
+  days: [
+    { label: 'Mo', completed: 3, scheduled: 3, isToday: false },
+    { label: 'Tu', completed: 2, scheduled: 3, isToday: false },
+    { label: 'We', completed: 3, scheduled: 3, isToday: false },
+    { label: 'Th', completed: 1, scheduled: 3, isToday: false },
+    { label: 'Fr', completed: 2, scheduled: 3, isToday: false },
+    { label: 'Sa', completed: 2, scheduled: 3, isToday: false },
+    { label: 'Su', completed: 2, scheduled: 3, isToday: true },
+  ],
 });
