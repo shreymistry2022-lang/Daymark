@@ -26,6 +26,7 @@ import { BackupRestoreModal } from '../components/BackupRestoreModal';
 import { WidgetSettingsModal } from '../components/WidgetSettingsModal';
 import { SlideFromRightModal } from '../components/SlideFromRightModal';
 import { OverviewSettingsModal } from '../components/OverviewSettingsModal';
+import { ChallengesModal } from '../components/ChallengesModal';
 import { trackEvent } from '../services/analyticsService';
 import { MinimalModalHeader } from '../components/MinimalModalHeader';
 import { checkForAppUpdates, getUpdateInfo } from '../services/updateService';
@@ -102,6 +103,7 @@ export const ProfileScreen = () => {
   const [backupVisible, setBackupVisible] = useState(false);
   const [widgetsVisible, setWidgetsVisible] = useState(false);
   const [overviewVisible, setOverviewVisible] = useState(false);
+  const [challengesVisible, setChallengesVisible] = useState(false);
   const [themeExpanded, setThemeExpanded] = useState(false);
   const [initialRoutineId, setInitialRoutineId] = useState<string | null>(null);
   const [initialGoalId, setInitialGoalId] = useState<string | null>(null);
@@ -240,6 +242,7 @@ export const ProfileScreen = () => {
             </View>
           ) : null}
           <SettingsRow icon="options-outline" iconColor="#A855F7" label="Overview" onPress={() => setOverviewVisible(true)} colors={colors} />
+          <SettingsRow icon="trophy-outline" iconColor="#F59E0B" label="Challenges & Play" onPress={() => setChallengesVisible(true)} colors={colors} />
           <SettingsRow icon="layers-outline" iconColor="#14B8A6" label="Routines" onPress={() => setRoutinesVisible(true)} colors={colors} />
           <SettingsRow icon="flag-outline" iconColor="#38BDF8" label="Goals" onPress={() => setGoalsVisible(true)} colors={colors} />
           <SettingsRow icon="book-outline" iconColor="#EC4899" label="Journal" onPress={() => setJournalVisible(true)} colors={colors} />
@@ -316,6 +319,12 @@ export const ProfileScreen = () => {
       <SlideFromRightModal visible={overviewVisible} onClose={() => setOverviewVisible(false)}>
         <OverviewSettingsModal
           onClose={() => setOverviewVisible(false)}
+          onRequirePro={() => setPaywallVisible(true)}
+        />
+      </SlideFromRightModal>
+      <SlideFromRightModal visible={challengesVisible} onClose={() => setChallengesVisible(false)}>
+        <ChallengesModal
+          onClose={() => setChallengesVisible(false)}
           onRequirePro={() => setPaywallVisible(true)}
         />
       </SlideFromRightModal>

@@ -37,6 +37,7 @@ import { JournalProvider } from './src/services/JournalContext';
 import { AchievementsProvider } from './src/services/AchievementsContext';
 import { ReportsProvider } from './src/services/ReportsContext';
 import { PreferencesProvider } from './src/services/PreferencesContext';
+import { ChallengesProvider } from './src/services/ChallengesContext';
 
 const queryClient = new QueryClient();
 
@@ -258,21 +259,23 @@ export default function App() {
           <SubscriptionProvider>
             <PreferencesProvider>
               <ThemeProvider>
-                <HabitProvider>
-                  <RoutinesProvider>
-                    <GoalsProvider>
-                      <JournalProvider>
-                        <AchievementsProvider>
-                          <ReportsProvider>
-                            <QueryClientProvider client={queryClient}>
-                              <RootNavigator />
-                            </QueryClientProvider>
-                          </ReportsProvider>
-                        </AchievementsProvider>
-                      </JournalProvider>
-                    </GoalsProvider>
-                  </RoutinesProvider>
-                </HabitProvider>
+                <ChallengesProvider>
+                  <HabitProvider>
+                    <RoutinesProvider>
+                      <GoalsProvider>
+                        <JournalProvider>
+                          <AchievementsProvider>
+                            <ReportsProvider>
+                              <QueryClientProvider client={queryClient}>
+                                <RootNavigator />
+                              </QueryClientProvider>
+                            </ReportsProvider>
+                          </AchievementsProvider>
+                        </JournalProvider>
+                      </GoalsProvider>
+                    </RoutinesProvider>
+                  </HabitProvider>
+                </ChallengesProvider>
               </ThemeProvider>
             </PreferencesProvider>
           </SubscriptionProvider>
