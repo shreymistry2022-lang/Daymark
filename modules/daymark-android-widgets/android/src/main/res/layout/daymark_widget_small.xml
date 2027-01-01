@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/small_widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/daymark_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="horizontal"
+  android:padding="12dp">
+
+  <ImageView
+    android:id="@+id/small_progress_ring"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:contentDescription="Daily progress"
+    android:scaleType="fitCenter" />
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="10dp"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="DAYMARK"
+      android:textColor="#7C83FF"
+      android:textSize="10sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/small_count_text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="0/0 done"
+      android:textColor="#F8F9FA"
+      android:textSize="14sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/small_subtitle_text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="Today's Progress"
+      android:textColor="#8E95A5"
+      android:textSize="11sp" />
+  </LinearLayout>
+</LinearLayout>

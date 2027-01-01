@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/large_widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/daymark_widget_bg"
+  android:orientation="vertical"
+  android:padding="14dp">
+
+  <LinearLayout
+    android:id="@+id/large_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <TextView
+        android:id="@+id/large_greeting_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Daily Dashboard"
+        android:textColor="#F8F9FA"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/large_date_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Today"
+        android:textColor="#7C83FF"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/large_summary_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="0 of 0 done"
+        android:textColor="#8E95A5"
+        android:textSize="11sp" />
+    </LinearLayout>
+
+    <ImageView
+      android:id="@+id/large_progress_ring"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:contentDescription="Daily progress"
+      android:scaleType="fitCenter" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/large_empty_text"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:gravity="center"
+    android:text="No habits scheduled today — tap to open Daymark"
+    android:textColor="#8E95A5"
+    android:textSize="12sp"
+    android:visibility="gone" />
+
+  <LinearLayout
+    android:id="@+id/lrg_row_0"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginBottom="4dp"
+    android:layout_weight="1"
+    android:background="@drawable/daymark_widget_row_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="8dp">
+
+    <TextView
+      android:id="@+id/lrg_dot_0"
+      android:layout_width="4dp"
+      android:layout_height="16dp"
+      android:background="#7C83FF" />
+
+    <TextView
+      android:id="@+id/lrg_name_0"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_marginStart="8dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:gravity="center_vertical"
+      android:maxLines="1"
+      android:text="Deep Work"
+      android:textColor="#F8F9FA"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+
+    <ImageButton
+      android:id="@+id/lrg_check_0"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:background="@android:color/transparent"
+      android:contentDescription="Toggle habit"
+      android:padding="3dp"
+      android:scaleType="fitCenter"
+      android:src="@drawable/daymark_checkbox_checked" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/lrg_row_1"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginBottom="4dp"
+    android:layout_weight="1"
+    android:background="@drawable/daymark_widget_row_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="8dp">
+
+    <TextView
+      android:id="@+id/lrg_dot_1"
+      android:layout_width="4dp"
+      android:layout_height="16dp"
+      android:background="#06B6D4" />
+
+    <TextView
+      android:id="@+id/lrg_name_1"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_marginStart="8dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:gravity="center_vertical"
+      android:maxLines="1"
+      android:text="Drink Water"
+      android:textColor="#F8F9FA"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+
+    <ImageButton
+      android:id="@+id/lrg_check_1"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:background="@android:color/transparent"
+      android:contentDescription="Toggle habit"
+      android:padding="3dp"
+      android:scaleType="fitCenter"
+      android:src="@drawable/daymark_checkbox_unchecked" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/lrg_row_2"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginBottom="4dp"
+    android:layout_weight="1"
+    android:background="@drawable/daymark_widget_row_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="8dp">
+
+    <TextView
+      android:id="@+id/lrg_dot_2"
+      android:layout_width="4dp"
+      android:layout_height="16dp"
+      android:background="#10B981" />
+
+    <TextView
+      android:id="@+id/lrg_name_2"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_marginStart="8dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:gravity="center_vertical"
+      android:maxLines="1"
+      android:text="Read 20 Pages"
+      android:textColor="#F8F9FA"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+
+    <ImageButton
+      android:id="@+id/lrg_check_2"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:background="@android:color/transparent"
+      android:contentDescription="Toggle habit"
+      android:padding="3dp"
+      android:scaleType="fitCenter"
+      android:src="@drawable/daymark_checkbox_unchecked" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/lrg_row_3"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginBottom="4dp"
+    android:layout_weight="1"
+    android:background="@drawable/daymark_widget_row_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="8dp">
+
+    <TextView
+      android:id="@+id/lrg_dot_3"
+      android:layout_width="4dp"
+      android:layout_height="16dp"
+      android:background="#F59E0B" />
+
+    <TextView
+      android:id="@+id/lrg_name_3"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_marginStart="8dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:gravity="center_vertical"
+      android:maxLines="1"
+      android:text="Workout"
+      android:textColor="#F8F9FA"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+
+    <ImageButton
+      android:id="@+id/lrg_check_3"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:background="@android:color/transparent"
+      android:contentDescription="Toggle habit"
+      android:padding="3dp"
+      android:scaleType="fitCenter"
+      android:src="@drawable/daymark_checkbox_unchecked" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/lrg_row_4"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginBottom="4dp"
+    android:layout_weight="1"
+    android:background="@drawable/daymark_widget_row_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="8dp">
+
+    <TextView
+      android:id="@+id/lrg_dot_4"
+      android:layout_width="4dp"
+      android:layout_height="16dp"
+      android:background="#EC4899" />
+
+    <TextView
+      android:id="@+id/lrg_name_4"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_marginStart="8dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:gravity="center_vertical"
+      android:maxLines="1"
+      android:text="Journal"
+      android:textColor="#F8F9FA"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+
+    <ImageButton
+      android:id="@+id/lrg_check_4"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:background="@android:color/transparent"
+      android:contentDescription="Toggle habit"
+      android:padding="3dp"
+      android:scaleType="fitCenter"
+      android:src="@drawable/daymark_checkbox_unchecked" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/lrg_row_5"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:background="@drawable/daymark_widget_row_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="8dp">
+
+    <TextView
+      android:id="@+id/lrg_dot_5"
+      android:layout_width="4dp"
+      android:layout_height="16dp"
+      android:background="#A855F7" />
+
+    <TextView
+      android:id="@+id/lrg_name_5"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_marginStart="8dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:gravity="center_vertical"
+      android:maxLines="1"
+      android:text="Sleep 8 Hours"
+      android:textColor="#F8F9FA"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+
+    <ImageButton
+      android:id="@+id/lrg_check_5"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:background="@android:color/transparent"
+      android:contentDescription="Toggle habit"
+      android:padding="3dp"
+      android:scaleType="fitCenter"
+      android:src="@drawable/daymark_checkbox_unchecked" />
+  </LinearLayout>
+</LinearLayout>

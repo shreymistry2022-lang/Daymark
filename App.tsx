@@ -1,7 +1,7 @@
 // App.tsx
 import './src/services/backgroundNotificationTask';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Text, TouchableOpacity, UIManager, View } from 'react-native';
+import { AppState, Linking, Platform, Text, TouchableOpacity, UIManager, View } from 'react-native';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -10,7 +10,7 @@ import * as Updates from 'expo-updates';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, DefaultTheme, useNavigationContainerRef } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { DeviceIdentityProvider, useDeviceIdentity } from './src/services/DeviceIdentityProvider';
@@ -105,6 +105,21 @@ function RootNavigator() {
   } = useHabits();
   const { isDark, colors } = useTheme();
   const [showPermissionPrompt, setShowPermissionPrompt] = useState(false);
+  const navigationRef = useNavigationContainerRef<any>();
+
+  useEffect(() => {
+    if (isLoadingData || !hasCompletedOnboarding) return;
+    const handleUrl = (url: string | null | undefined) => {
+      if (!url) return;
+      const match = url.match(/^daymark:\/\/habit\/([^/?#]+)/i);
+      if (match && match[1] && navigationRef.isReady()) {
+        navigationRef.navigate('Habits', { focusHabitId: decodeURIComponent(match[1]) });
+      }
+    };
+    void Linking.getInitialURL().then(handleUrl).catch(() => {});
+    const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
+    return () => sub.remove();
+  }, [isLoadingData, hasCompletedOnboarding, navigationRef]);
 
   useEffect(() => {
     void setupNotificationChannelsAsync();
@@ -228,7 +243,7 @@ function RootNavigator() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {isIdentityReady && !isLoadingData && (
-        <NavigationContainer theme={navTheme}>
+        <NavigationContainer ref={navigationRef} theme={navTheme}>
           {!hasCompletedOnboarding ? (
             <OnboardingScreen onComplete={completeOnboarding} />
           ) : (

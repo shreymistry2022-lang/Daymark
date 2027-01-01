@@ -19,6 +19,11 @@ import MonthlyProgressWidget from '../widgets/MonthlyProgressWidget';
 import { useDeviceIdentity } from './DeviceIdentityProvider';
 import { maybeRunDailyGoogleDriveBackup } from './googleDriveBackup';
 import { trackEvent } from './analyticsService';
+import {
+  addNativeWidgetToggleListener,
+  consumePendingNativeWidgetToggles,
+  syncNativeWidgetSnapshot,
+} from '../../modules/daymark-android-widgets';
 
 export interface Habit {
   id: string;
@@ -208,25 +213,70 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     );
   }, []);
 
-  // Reload habits from AsyncStorage on foreground so background notification completions appear immediately
+  // Reload habits from AsyncStorage on foreground so background notification & widget completions appear immediately
+  const toggleHabitRef = useRef<(id: string, dateStr?: string) => void>(() => {});
   useEffect(() => {
     if (!isReady) return;
+    const applyPendingFromNativeWidgets = () => {
+      const pending = consumePendingNativeWidgetToggles();
+      if (!pending.length) return;
+      for (const item of pending) {
+        const target = habitsRef.current.find(h => h.id === item.habitId);
+        if (!target) continue;
+        const refDate = parseLocalDate(item.dateStr) ?? new Date();
+        const isDone = getHabitDayStatus(target, item.dateStr, refDate) === 'completed';
+        if (isDone !== item.completed) {
+          toggleHabitRef.current(item.habitId, item.dateStr);
+        }
+      }
+    };
+
     const sub = AppState.addEventListener('change', state => {
       if (state !== 'active' || toggleSideEffectTimerRef.current || isSavingHabitsRef.current) return;
       void AsyncStorage.getItem(STORAGE_KEYS.HABITS)
         .then(raw => {
-          if (!raw || isSavingHabitsRef.current) return;
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            habitsRef.current = parsed;
-            setHabits(parsed);
+          if (raw && !isSavingHabitsRef.current) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              habitsRef.current = parsed;
+              setHabits(parsed);
+            }
           }
+          applyPendingFromNativeWidgets();
         })
-        .catch(() => { });
+        .catch(() => {
+          applyPendingFromNativeWidgets();
+        });
       void maybeRunDailyGoogleDriveBackup(() => exportDataJson());
     });
-    return () => sub.remove();
+
+    const widgetSub = addNativeWidgetToggleListener(() => {
+      applyPendingFromNativeWidgets();
+    });
+
+    return () => {
+      sub.remove();
+      widgetSub.remove();
+    };
   }, [isReady, exportDataJson]);
+
+  // Also consume any native widget toggles made while app was killed once initial data finishes loading
+  const consumedInitialWidgetTogglesRef = useRef(false);
+  useEffect(() => {
+    if (isLoadingData || consumedInitialWidgetTogglesRef.current) return;
+    consumedInitialWidgetTogglesRef.current = true;
+    const pending = consumePendingNativeWidgetToggles();
+    if (!pending.length) return;
+    for (const item of pending) {
+      const target = habitsRef.current.find(h => h.id === item.habitId);
+      if (!target) continue;
+      const refDate = parseLocalDate(item.dateStr) ?? new Date();
+      const isDone = getHabitDayStatus(target, item.dateStr, refDate) === 'completed';
+      if (isDone !== item.completed) {
+        toggleHabitRef.current(item.habitId, item.dateStr);
+      }
+    }
+  }, [isLoadingData]);
 
   const saveHabits = async (updated: Habit[]) => {
     setHabits(updated);
@@ -350,6 +400,10 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
     }
     scheduleDeferredToggleEffects(dateStr === todayStr);
   };
+
+  useEffect(() => {
+    toggleHabitRef.current = toggleHabit;
+  });
 
   const addHabit = (newHabit: Omit<Habit, 'id' | 'streak' | 'completedDates'>) => {
     const activeHabitsList = habitsRef.current;
@@ -694,6 +748,20 @@ export const HabitProvider = ({ children }: { children: ReactNode }) => {
       }
     };
     const timer = setTimeout(() => {
+      safeUpdate(() => {
+        syncNativeWidgetSnapshot({
+          dateStr: todayStr,
+          completedCount: completedToday,
+          totalCount: totalToday,
+          habits: scheduledTodayHabits.map(habit => ({
+            id: habit.id,
+            name: habit.name,
+            color: habit.color,
+            completed: getHabitDayStatus(habit, todayStr, todayReferenceDate) === 'completed',
+          })),
+        });
+      });
+
       safeUpdate(() => {
         DaymarkTodayWidget.updateSnapshot({
           completed: completedToday,
