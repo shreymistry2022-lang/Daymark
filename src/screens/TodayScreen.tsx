@@ -28,15 +28,6 @@ import { getWeekDates } from '../domain/preferencesEngine';
 import { addLocalDays, getHabitDayStatus, isTrackableOnDate, parseLocalDate } from '../domain/habitEngine';
 import { useNavigation } from '@react-navigation/native';
 import { formatGapLabel, formatReminderTime, shareDailyProgressAsync } from '../services/localReminders';
-import { useChallenges } from '../services/ChallengesContext';
-import {
-  getFunnyCheckinReaction,
-  getHabitEvolutionStage,
-  getUndoReaction,
-} from '../domain/challengesEngine';
-import { FunnyReactionToast, FunnyToastData } from '../components/FunnyReactionToast';
-import { SlideFromRightModal } from '../components/SlideFromRightModal';
-import { ChallengesModal } from '../components/ChallengesModal';
 
 type DashboardViewMode = 'cards' | 'matrix' | 'grid';
 
@@ -97,10 +88,6 @@ const MinimalHabitCard = React.memo(({
       : formatReminderTime(enabledReminders[0].hour, enabledReminders[0].minute)
     : null;
 
-  const yesterdayStr = addLocalDays(todayDateStr, -1);
-  const missedYesterday = getHabitDayStatus(habit, yesterdayStr, dateReference) !== 'completed' && isTrackableOnDate(habit, yesterdayStr, dateReference);
-  const evolution = getHabitEvolutionStage(habit.streak ?? 0, isCompleted, missedYesterday);
-
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -122,7 +109,7 @@ const MinimalHabitCard = React.memo(({
 
         <View style={styles.cardTitleCol}>
           <Text style={[styles.habitTitle, { color: colors.primaryText }]} numberOfLines={1}>
-            {evolution.emoji} {habit.name}
+            {habit.name}
           </Text>
           <View style={styles.metaRow}>
             <Text style={[styles.metaText, { color: colors.secondaryText }]} numberOfLines={1}>
@@ -239,10 +226,6 @@ export const TodayScreen = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [paywallVisible, setPaywallVisible] = useState(false);
-  const [challengesVisible, setChallengesVisible] = useState(false);
-  const [funnyToast, setFunnyToast] = useState<FunnyToastData | null>(null);
-  const [comboCount, setComboCount] = useState(0);
-  const { awardXp, unlockSecretBadge } = useChallenges();
 
   const weekDates = useMemo(() => getWeekDates(todayDateStr, preferences.weekStart), [todayDateStr, preferences.weekStart]);
   const selectedDate = inspectedDate && weekDates.includes(inspectedDate) ? inspectedDate : todayDateStr;
@@ -325,27 +308,8 @@ export const TodayScreen = () => {
   }, [navigation]);
 
   const handleToggleHabit = useCallback((habitId: string, dateStr: string) => {
-    const target = habits.find(h => h.id === habitId);
-    const wasDone = target ? getHabitDayStatus(target, dateStr, dateReference) === 'completed' : false;
     toggleHabit(habitId, dateStr);
-    if (!target) return;
-
-    if (!wasDone) {
-      const nextCombo = comboCount + 1;
-      setComboCount(nextCombo);
-      const hour = new Date().getHours();
-      const reaction = getFunnyCheckinReaction(target.name, nextCombo, hour);
-      awardXp(10);
-      if (hour === 23) unlockSecretBadge('buzzer_beater');
-      if (hour < 7) unlockSecretBadge('early_bird');
-      if (nextCombo >= 3) unlockSecretBadge('combo_x3');
-      setFunnyToast({ id: Date.now(), ...reaction });
-    } else {
-      setComboCount(0);
-      const undo = getUndoReaction();
-      setFunnyToast({ id: Date.now(), ...undo });
-    }
-  }, [habits, dateReference, toggleHabit, comboCount, awardXp, unlockSecretBadge]);
+  }, [toggleHabit]);
 
   const gridColumns = width >= 400 ? 3 : 2;
   const gridCardWidth = (width - spacing.lg * 2 - 10 * (gridColumns - 1)) / gridColumns;
@@ -418,15 +382,6 @@ export const TodayScreen = () => {
               activeOpacity={0.7}
             >
               <Ionicons name="filter" size={18} color={showFilters ? colors.accent : colors.primaryText} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Open challenges and spin"
-              style={[styles.circleBtn, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}
-              onPress={() => setChallengesVisible(true)}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="trophy-outline" size={18} color="#F59E0B" />
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
@@ -761,13 +716,6 @@ export const TodayScreen = () => {
         />
       ) : null}
       <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} />
-      <SlideFromRightModal visible={challengesVisible} onClose={() => setChallengesVisible(false)}>
-        <ChallengesModal
-          onClose={() => setChallengesVisible(false)}
-          onRequirePro={() => setPaywallVisible(true)}
-        />
-      </SlideFromRightModal>
-      <FunnyReactionToast toast={funnyToast} onHide={() => setFunnyToast(null)} />
     </View>
   );
 };
