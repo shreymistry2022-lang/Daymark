@@ -1,20 +1,19 @@
-apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
-apply plugin: 'expo-module-gradle-plugin'
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
 
 group = 'com.daymark.widgets'
 version = '1.0.0'
 
-android {
-  namespace "com.daymark.widgets"
-  compileSdk safeExtGet("compileSdkVersion", 35)
-
-  defaultConfig {
-    minSdk safeExtGet("minSdkVersion", 24)
-    targetSdk safeExtGet("targetSdkVersion", 35)
-  }
+expoModule {
+  v2 true
 }
 
-dependencies {
-  implementation "org.jetbrains.kotlin:kotlin-stdlib:1.9.24"
+android {
+  namespace "com.daymark.widgets"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
 }
